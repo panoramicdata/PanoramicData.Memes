@@ -11,6 +11,13 @@ permissions:
 jobs:
   analyse:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - language: csharp
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,7 +32,9 @@ jobs:
       - run: npm run build
       - uses: github/codeql-action/init@v4
         with:
-          languages: csharp,javascript-typescript
-          build-mode: manual
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          config-file: ./.github/codeql-config.yml
       - run: dotnet build -c Release
+        if: matrix.language == 'csharp'
       - uses: github/codeql-action/analyze@v4
