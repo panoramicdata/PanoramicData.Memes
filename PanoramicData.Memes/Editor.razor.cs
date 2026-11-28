@@ -21,7 +21,8 @@ public partial class Editor
 	private int _trackIndex;
 	private int OutputWidth { get; set; } = 480;
 	private int FramesPerSecond { get; set; } = 15;
-	private double MaxSizeMegabytes { get; set; }
+	private double _maxSize;
+	private double MaxSizeMegabytes { get => _maxSize; set => _maxSize = value; }
 	private bool ShowGuides { get; set; } = true;
 	private bool _busy;
 	private bool _error;

@@ -11,3 +11,4 @@ nuget-key.txt
 node_modules/
 extension/dist/
 PanoramicData.Memes/wwwroot/vendor/ffmpeg/
+PanoramicData.Memes/wwwroot/downloads/

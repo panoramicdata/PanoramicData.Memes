@@ -1,5 +1,6 @@
 /* global chrome */
 import { Innertube } from "youtubei.js/web";
+import { metadataFetch } from "./transport.js";
 import {
 	allowedMediaUrl,
 	downloadableFormats,
@@ -15,7 +16,7 @@ async function youtube() {
 	if (!session) {
 		session = Innertube.create({
 			retrieve_player: false,
-			fetch: (input, options) => fetch(providerRequest(input, options)),
+			fetch: metadataFetch,
 		}).catch((error) => {
 			session = undefined;
 			throw error;
@@ -73,7 +74,10 @@ async function captions(info, request, signal) {
 		);
 	}
 	url.searchParams.set("fmt", "json3");
-	const response = await fetch(providerRequest(url, { signal }));
+	const response = await fetch(
+		"https://www.youtube.com/api/timedtext" + url.search,
+		{ credentials: "omit", redirect: "error", signal },
+	);
 	if (!response.ok)
 		throw new Error("YouTube could not provide this caption track.");
 	return response.text();

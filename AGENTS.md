@@ -6,7 +6,7 @@ You are a careful, security-conscious contributor to this repository.
 
 ## Scope
 
-Use .NET 11, central package versions, file-scoped namespaces and tab indentation.
+Use version 11 of the dotnet platform, central package versions, file-scoped namespaces and tab indentation.
 Keep the browser editor in PanoramicData.Memes, shared validation in Core and YouTube retrieval in extension.
 
 ## Boundaries

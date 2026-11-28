@@ -1,5 +1,6 @@
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
+import { zipSync } from "fflate";
 
 const vendor = "PanoramicData.Memes/wwwroot/vendor/ffmpeg";
 await mkdir(vendor, { recursive: true });
@@ -34,3 +35,17 @@ for (const [name, directory] of [
 	);
 	await writeFile(`${vendor}/${name}-package.json`, text);
 }
+const files = await readdir("extension/dist");
+const archive = Object.fromEntries(
+	await Promise.all(
+		files.map(async (name) => [
+			name,
+			new Uint8Array(await readFile(`extension/dist/${name}`)),
+		]),
+	),
+);
+await mkdir("PanoramicData.Memes/wwwroot/downloads", { recursive: true });
+await writeFile(
+	"PanoramicData.Memes/wwwroot/downloads/youtube-companion.zip",
+	zipSync(archive),
+);

@@ -1,11 +1,47 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { metadataFetch } from "../extension/transport.js";
 import {
 	allowedMediaUrl,
 	downloadableFormats,
 	publicVideoInfo,
+	providerRequest,
 	validateRequest,
 } from "../extension/protocol.js";
+
+test("metadata requests use fixed endpoints and reject unsupported paths", async () => {
+	const original = globalThis.fetch;
+	const urls = [];
+	globalThis.fetch = async (url) => {
+		urls.push(url);
+		return new Response("{}");
+	};
+	try {
+		await metadataFetch(
+			"https://www.youtube.com/youtubei/v1/player?next=https://127.0.0.1",
+		);
+		assert.deepEqual(urls, [
+			"https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+		]);
+		await assert.rejects(() =>
+			metadataFetch("https://www.youtube.com/unsupported"),
+		);
+	} finally {
+		globalThis.fetch = original;
+	}
+});
+
+test("provider requests reject private hosts and omit credentials and redirects", () => {
+	assert.throws(() => providerRequest("https://127.0.0.1/private"));
+	assert.throws(() =>
+		providerRequest("https://www.youtube.com.evil.example/"),
+	);
+	const request = providerRequest(
+		"https://www.youtube.com/youtubei/v1/player",
+	);
+	assert.equal(request.credentials, "omit");
+	assert.equal(request.redirect, "error");
+});
 
 test("companion accepts only the editor origin and fixed operations", () => {
 	const request = { operation: "info", videoId: "WboggjN_G-4" };
