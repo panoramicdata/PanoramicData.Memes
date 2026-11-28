@@ -1,0 +1,51 @@
+(() => {
+	const protocol = "panoramic-memes-v1";
+	const active = new Map();
+	window.addEventListener("message", (event) => {
+		if (
+			event.source !== window ||
+			event.origin !== location.origin ||
+			event.data?.protocol !== protocol ||
+			event.data.direction !== "request"
+		)
+			return;
+		const { id, operation, videoId, language, automatic } = event.data;
+		if (operation === "hello") {
+			reply(id, { result: { version: "0.1.0" } });
+			return;
+		}
+		if (operation === "cancel") {
+			active.get(id)?.disconnect();
+			active.delete(id);
+			return;
+		}
+		if (active.has(id) || active.size >= 2) {
+			reply(id, { error: "The companion is busy. Try again shortly." });
+			return;
+		}
+		const port = chrome.runtime.connect({ name: protocol });
+		active.set(id, port);
+		port.onMessage.addListener((message) => {
+			reply(id, message);
+			if (message.result !== undefined || message.error) {
+				active.delete(id);
+				port.disconnect();
+			}
+		});
+		port.onDisconnect.addListener(() => {
+			if (active.has(id)) {
+				active.delete(id);
+				reply(id, {
+					error: "The YouTube companion disconnected. Reload the page and try again.",
+				});
+			}
+		});
+		port.postMessage({ operation, videoId, language, automatic });
+	});
+	function reply(id, message) {
+		window.postMessage(
+			{ protocol, direction: "response", id, ...message },
+			location.origin,
+		);
+	}
+})();

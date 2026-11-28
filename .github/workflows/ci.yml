@@ -1,0 +1,43 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: dotnet restore
+      - run: dotnet build --configuration Release --no-restore
+      - run: dotnet pack --configuration Release --no-build --output temp/packages
+      - run: dotnet test --project PanoramicData.Memes.Test -c Release --no-build -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --coverage-settings "${{ github.workspace }}/coverage.config" --results-directory "${{ github.workspace }}/TestResults"
+      - run: dotnet build -c Release -p:CodacyParity=true
+      - run: dotnet publish PanoramicData.Memes -c Release --no-restore -o temp/publish
+      - uses: actions/upload-artifact@v7
+        with:
+          name: youtube-companion
+          path: extension/dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: TestResults/coverage.cobertura.xml
+      - uses: codacy/codacy-coverage-reporter-action@v1
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
+          coverage-reports: TestResults/coverage.cobertura.xml

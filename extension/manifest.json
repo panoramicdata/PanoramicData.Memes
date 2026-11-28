@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Panoramic Memes YouTube Companion",
+  "version": "0.1.0",
+  "description": "Retrieves public YouTube video and caption data for memes.panoramicdata.com. GIFs are encoded in the editor on your device.",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://youtubei.googleapis.com/*",
+    "https://*.googlevideo.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://memes.panoramicdata.com/*",
+        "http://localhost:5187/*"
+      ],
+      "js": ["content.js"]
+    }
+  ],
+  "action": {
+    "default_title": "Panoramic Memes: open the editor",
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "panoramicdata.memes",
+  "version": "1.0.0",
+  "description": "Browser-only Blazor meme editor and optional YouTube retrieval extension",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "build": "node scripts/build-browser.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/panoramicdata/PanoramicData.Memes.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/panoramicdata/PanoramicData.Memes/issues"
+  },
+  "homepage": "https://github.com/panoramicdata/PanoramicData.Memes#readme",
+  "dependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@ffmpeg/ffmpeg": "0.12.15",
+    "youtubei.js": "18.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.0"
+  },
+  "private": true
+}

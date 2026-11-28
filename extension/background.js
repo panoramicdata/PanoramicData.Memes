@@ -1,0 +1,105 @@
+import { Innertube } from "youtubei.js/web";
+import {
+	allowedMediaUrl,
+	downloadableFormats,
+	protocol,
+	publicVideoInfo,
+	validateRequest,
+} from "./protocol.js";
+
+let session;
+
+async function youtube() {
+	if (!session) {
+		session = Innertube.create({
+			retrieve_player: false,
+			fetch: (input, options) =>
+				fetch(input, { ...options, credentials: "omit" }),
+		}).catch((error) => {
+			session = undefined;
+			throw error;
+		});
+	}
+	return session;
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+	if (port.name !== protocol) return;
+	let busy = false;
+	const abort = new AbortController();
+	port.onDisconnect.addListener(() => abort.abort());
+	port.onMessage.addListener(async (request) => {
+		if (busy) return;
+		busy = true;
+		try {
+			validateRequest(request, port.sender?.url ?? "");
+			const yt = await youtube();
+			const info = await yt.getBasicInfo(request.videoId, {
+				client: "ANDROID",
+			});
+			const metadata = publicVideoInfo(info, request.videoId);
+			if (request.operation === "info")
+				port.postMessage({ result: metadata });
+			else if (request.operation === "captions")
+				port.postMessage({
+					result: await captions(info, request, abort.signal),
+				});
+			else await streamSource(port, info, abort.signal);
+		} catch (error) {
+			if (!abort.signal.aborted)
+				port.postMessage({
+					error: error.message || "YouTube retrieval failed.",
+				});
+		}
+	});
+});
+
+async function captions(info, request, signal) {
+	const track = info.captions?.caption_tracks?.find(
+		(item) =>
+			item.language_code === request.language &&
+			(item.kind === "asr") === request.automatic,
+	);
+	if (!track) throw new Error("That caption track is no longer available.");
+	const url = new URL(track.base_url);
+	if (
+		url.protocol !== "https:" ||
+		url.hostname !== "www.youtube.com" ||
+		url.pathname !== "/api/timedtext"
+	) {
+		throw new Error(
+			"The video provider returned an unsupported caption address.",
+		);
+	}
+	url.searchParams.set("fmt", "json3");
+	const response = await fetch(url, { credentials: "omit", signal });
+	if (!response.ok)
+		throw new Error("YouTube could not provide this caption track.");
+	return response.text();
+}
+
+async function streamSource(port, info, signal) {
+	const format = downloadableFormats(info)[0];
+	const url = allowedMediaUrl(format.url);
+	const response = await fetch(url, { credentials: "omit", signal });
+	if (!response.ok || !response.body)
+		throw new Error(
+			"YouTube refused the video download. Reload the video and try again.",
+		);
+	const reader = response.body.getReader();
+	try {
+		while (true) {
+			const { value, done } = await reader.read();
+			if (done) break;
+			for (let offset = 0; offset < value.length; offset += 49152) {
+				const chunk = value.subarray(offset, offset + 49152);
+				port.postMessage({
+					chunk: btoa(String.fromCharCode(...chunk)),
+				});
+			}
+		}
+		port.postMessage({ result: { complete: true } });
+	} finally {
+		reader.releaseLock();
+	}
+}

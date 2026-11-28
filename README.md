@@ -1,0 +1,45 @@
+# PanoramicData.Memes
+
+[![CI](https://github.com/panoramicdata/PanoramicData.Memes/actions/workflows/ci.yml/badge.svg)](https://github.com/panoramicdata/PanoramicData.Memes/actions/workflows/ci.yml)
+[![Codacy](https://app.codacy.com/project/badge/Grade/18d7883acd3846f8a8175b780baa7794)](https://app.codacy.com/gh/panoramicdata/PanoramicData.Memes/dashboard)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+> Need help with APIs or .NET? [Contact Panoramic Data](https://www.panoramicdata.com/contact-us) or see our [software services](https://www.panoramicdata.com/services/software).
+
+An open source meme editor at **https://memes.panoramicdata.com**, hosted on GitHub Pages. Built with .NET 11, Blazor WebAssembly and PanoramicData.Blazor. Video processing runs on your device, with no application server or account.
+
+## Make a GIF
+
+1. Paste a YouTube URL with the optional [YouTube Companion extension](extension/README.md) installed, or open a local video without the extension.
+2. Choose up to 30 seconds using the existing PanoramicData.Blazor `PDRange` control or exact start/end fields.
+3. Add captions in the table to the right, or import an available creator/automatic YouTube caption track. Edit text, font size and clip-relative timing. Captions are horizontally centred at the top or centre; text outline and drop shadow can be switched independently. Position guides appear only in the preview.
+4. Set output width and frame rate, then generate and download a looping GIF. Source proportions are preserved and no watermark is added.
+
+There is no caption count limit or application GIF byte limit. A size target of **0 means unlimited**. Set a positive MB target to progressively reduce width and frame rate until the GIF fits, or receive an explicit error if it cannot. Browser memory and WebAssembly runtime limits still apply.
+
+The encoder's WebAssembly core is about 32 MB and loads when first needed. Source videos are downloaded in full before clipping. Some YouTube videos expose only formats requiring additional playback negotiation; the companion reports an error for those. The downloadable source can be lower resolution than YouTube's highest player quality. Use videos you own or have permission to process.
+
+## Develop
+
+Install .NET SDK 11.0.100, Node.js 22 or later, and a browser. No database, yt-dlp installation or media backend is needed.
+
+```shell
+npm ci
+npm run build
+npm test
+dotnet build
+dotnet test --project PanoramicData.Memes.Test
+dotnet build -p:CodacyParity=true
+dotnet publish PanoramicData.Memes -c Release -o temp/site
+python -m http.server 5187 --directory temp/site/wwwroot
+```
+
+Open http://localhost:5187 and load `extension/dist` as an unpacked Chromium extension to test YouTube import. Local files need no extension. Changes to source require rebuilding and republishing the local preview.
+
+## Hosting and quality
+
+The Pages workflow publishes the static WebAssembly app and its single-thread encoder. It does not need cross-origin isolation headers or an API URL. The companion extension is built as a CI artifact for manual installation; it is not yet listed in an extension store.
+
+Central Package Management, Nerdbank.GitVersioning, warnings as errors, Codacy parity, xUnit v3 with Microsoft.Testing.Platform, Microsoft code coverage, CodeQL and Dependabot are included. This is a non-packable application; NuGet package publishing does not apply. See [verification evidence](docs/quality.md), [architecture](docs/architecture.md), and [third-party notices](THIRD-PARTY-NOTICES.md).
+
+Edits, source videos and generated GIFs stay in the browser session. Closing the page discards them. Loading a new video clears captions. Changing clip timing preserves caption times, so adjust any captions outside the new clip before exporting. Simultaneous captions share their chosen anchor.

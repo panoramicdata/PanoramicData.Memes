@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path=".codacy.yml" />
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="CONTRIBUTING.md" />
+    <File Path="Directory.Build.targets" />
+    <File Path="LICENSE" />
+    <File Path="SECURITY.md" />
+    <File Path="version.json" />
+  </Folder>
+  <Project Path="PanoramicData.Memes.Core/PanoramicData.Memes.Core.csproj" />
+  <Project Path="PanoramicData.Memes.Test/PanoramicData.Memes.Test.csproj" />
+  <Project Path="PanoramicData.Memes/PanoramicData.Memes.csproj" />
+</Solution>

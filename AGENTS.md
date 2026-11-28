@@ -1,0 +1,28 @@
+# Agent instructions
+
+## Scope
+
+Use .NET 11, central package versions, file-scoped namespaces and tab indentation.
+Keep the browser editor in PanoramicData.Memes, shared validation in Core and YouTube retrieval in extension.
+
+## Boundaries
+
+- CRITICAL: Keep credentials and downloaded media out of version control.
+- IMPORTANT: Preserve warnings as errors and fix analyzer findings in code.
+- IMPORTANT: Validate source URLs through YouTubeUrl before starting a media operation.
+- IMPORTANT: Restrict extension operations to the editor origin and validated YouTube video identifiers.
+- Preserve the 30-second clip maximum, original aspect ratio and unlimited default output size.
+- Do not add `Co-Authored-By` trailers or other AI attribution to commit messages or pull requests.
+
+## Verification
+
+The offline tests have no database or network fixtures.
+
+```shell
+npm ci
+npm run build
+npm test
+dotnet build
+dotnet test --project PanoramicData.Memes.Test
+dotnet build -p:CodacyParity=true
+```

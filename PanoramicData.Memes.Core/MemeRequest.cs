@@ -1,0 +1,70 @@
+namespace PanoramicData.Memes.Core;
+
+/// <summary>Clip, caption and output settings for GIF generation.</summary>
+public sealed class MemeRequest
+{
+	/// <summary>Gets or sets video url.</summary>
+	public string VideoUrl { get; set; } = string.Empty;
+	/// <summary>Gets or sets start.</summary>
+	public double Start { get; set; }
+	/// <summary>Gets or sets end.</summary>
+	public double End { get; set; } = 5;
+	/// <summary>Gets or sets width.</summary>
+	public int Width { get; set; } = 480;
+	/// <summary>Gets or sets frames per second.</summary>
+	public int FramesPerSecond { get; set; } = 15;
+	/// <summary>Gets or sets max size megabytes.</summary>
+	public double MaxSizeMegabytes { get; set; }
+	/// <summary>Gets or sets captions.</summary>
+	public List<Caption> Captions { get; set; } = [];
+
+	/// <summary>Validates the clip, output settings and caption intervals.</summary>
+	public void Validate()
+	{
+		if (!string.IsNullOrEmpty(VideoUrl))
+		{
+			_ = YouTubeUrl.GetVideoId(VideoUrl);
+		}
+		if (!double.IsFinite(Start) || !double.IsFinite(End) || Start < 0 || End <= Start || End - Start > 30)
+		{
+			throw new ArgumentException("Choose a clip longer than zero and at most 30 seconds.");
+		}
+		ValidateOutput();
+		ArgumentNullException.ThrowIfNull(Captions);
+		foreach (var caption in Captions)
+		{
+			ValidateCaption(caption);
+		}
+	}
+
+	private void ValidateOutput()
+	{
+		if (Width is < 64 or > 1920 || FramesPerSecond is < 1 or > 50)
+		{
+			throw new ArgumentException("Choose a width from 64 to 1920 and a frame rate from 1 to 50.");
+		}
+		if (!double.IsFinite(MaxSizeMegabytes) || MaxSizeMegabytes < 0)
+		{
+			throw new ArgumentException("The size target must be zero (unlimited) or a positive number.");
+		}
+	}
+
+	private void ValidateCaption(Caption caption)
+	{
+		ArgumentNullException.ThrowIfNull(caption);
+		if (!ValidCaptionTime(caption))
+		{
+			throw new ArgumentException("Caption times must fall within the selected clip.");
+		}
+		if (string.IsNullOrWhiteSpace(caption.Text) || caption.FontSize is < 8 or > 200 || !Enum.IsDefined(caption.Position))
+		{
+			throw new ArgumentException("Each caption needs text, a font size from 8 to 200 and a supported position.");
+		}
+	}
+
+	private bool ValidCaptionTime(Caption caption)
+	{
+		return double.IsFinite(caption.Start) && double.IsFinite(caption.End)
+			&& caption.Start >= 0 && caption.End > caption.Start && caption.End <= End - Start;
+	}
+}

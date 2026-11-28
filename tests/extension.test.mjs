@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+	allowedMediaUrl,
+	downloadableFormats,
+	publicVideoInfo,
+	validateRequest,
+} from "../extension/protocol.js";
+
+test("companion accepts only the editor origin and fixed operations", () => {
+	const request = { operation: "info", videoId: "WboggjN_G-4" };
+	assert.doesNotThrow(() =>
+		validateRequest(request, "https://memes.panoramicdata.com/"),
+	);
+	assert.throws(() => validateRequest(request, "https://evil.example/"));
+	assert.throws(() =>
+		validateRequest(
+			{ ...request, operation: "fetch" },
+			"https://memes.panoramicdata.com/",
+		),
+	);
+	assert.throws(() =>
+		validateRequest(
+			{ ...request, videoId: "https://localhost/" },
+			"https://memes.panoramicdata.com/",
+		),
+	);
+});
+
+test("media addresses are limited to HTTPS Google video hosts", () => {
+	assert.equal(
+		allowedMediaUrl("https://r1.googlevideo.com/videoplayback").hostname,
+		"r1.googlevideo.com",
+	);
+	for (const url of [
+		"http://r1.googlevideo.com/video",
+		"https://googlevideo.com.evil.example/video",
+		"https://127.0.0.1/video",
+		"https://user@r1.googlevideo.com/video",
+	])
+		assert.throws(() => allowedMediaUrl(url));
+});
+
+test("formats without a direct URL do not prevent selecting a downloadable format", () => {
+	const info = {
+		streaming_data: {
+			formats: [
+				{
+					has_video: true,
+					width: 640,
+					height: 360,
+					url: "https://r1.googlevideo.com/video",
+					mime_type: "video/mp4",
+				},
+			],
+			adaptive_formats: [
+				{
+					has_video: true,
+					width: 2560,
+					height: 1440,
+					mime_type: "video/mp4",
+				},
+			],
+		},
+	};
+	assert.equal(downloadableFormats(info)[0].width, 640);
+});
+
+test("both no-caption and automatic-caption videos produce editor metadata", () => {
+	const format = {
+		has_video: true,
+		width: 480,
+		height: 272,
+		url: "https://r1.googlevideo.com/video",
+		mime_type: "video/mp4",
+	};
+	const info = {
+		basic_info: { title: "Fixture", duration: 101 },
+		streaming_data: { formats: [format] },
+	};
+	assert.deepEqual(publicVideoInfo(info, "WboggjN_G-4").tracks, []);
+	info.captions = {
+		caption_tracks: [{ language_code: "en", name: "English", kind: "asr" }],
+	};
+	assert.deepEqual(publicVideoInfo(info, "3TNpOD6bov8").tracks, [
+		{ language: "en", name: "English", automatic: true },
+	]);
+});
+
+test("live and private videos fail before a source is exposed", () => {
+	for (const basic_info of [
+		{ duration: 0 },
+		{ duration: 10, is_live: true },
+		{ duration: 10, is_private: true },
+	])
+		assert.throws(() => publicVideoInfo({ basic_info }, "WboggjN_G-4"));
+});

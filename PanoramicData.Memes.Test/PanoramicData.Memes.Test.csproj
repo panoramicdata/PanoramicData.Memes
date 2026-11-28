@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<NeutralResourcesLanguage>en-GB</NeutralResourcesLanguage>
+	</PropertyGroup>
+	<PropertyGroup>
+		<IsTestProject>true</IsTestProject>
+		<GenerateDocumentationFile>false</GenerateDocumentationFile>
+		<OutputType>Exe</OutputType>
+		<UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+		<UserSecretsId>PanoramicData.Memes.Test</UserSecretsId>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="xunit.v3" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" />
+		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+		<PackageReference Include="AwesomeAssertions" />
+		<PackageReference Include="bunit" />
+		<ProjectReference Include="../PanoramicData.Memes/PanoramicData.Memes.csproj" />
+		<ProjectReference Include="../PanoramicData.Memes.Core/PanoramicData.Memes.Core.csproj" />
+	</ItemGroup>
+	<ItemGroup><None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+temp/
+TestResults/
+*.user
+.env
+
+nuget-key.txt
+node_modules/
+extension/dist/
+PanoramicData.Memes/wwwroot/vendor/ffmpeg/

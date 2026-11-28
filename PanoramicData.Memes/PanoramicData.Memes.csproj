@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<NeutralResourcesLanguage>en-GB</NeutralResourcesLanguage>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+		<PackageReference Include="PanoramicData.Blazor" />
+		<ProjectReference Include="../PanoramicData.Memes.Core/PanoramicData.Memes.Core.csproj" />
+	</ItemGroup>
+</Project>
