@@ -75,7 +75,13 @@ async function captions(info, request, signal) {
 	}
 	url.searchParams.set("fmt", "json3");
 	const response = await fetch(
-		"https://www.youtube.com/api/timedtext" + url.search,
+		"https://www.youtube.com/api/timedtext?" +
+			[...url.searchParams]
+				.map(
+					([name, value]) =>
+						`${encodeURIComponent(name)}=${encodeURIComponent(value)}`,
+				)
+				.join("&"),
 		{ credentials: "omit", redirect: "error", signal },
 	);
 	if (!response.ok)
