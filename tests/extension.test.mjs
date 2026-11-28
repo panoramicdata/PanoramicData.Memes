@@ -7,7 +7,25 @@ import {
 	publicVideoInfo,
 	providerRequest,
 	validateRequest,
+	youtubeHeaderRule,
 } from "../extension/protocol.js";
+
+test("header rules affect only this extension's YouTube metadata requests", () => {
+	const rule = youtubeHeaderRule("companion-extension-id");
+	assert.deepEqual(rule.condition.initiatorDomains, [
+		"companion-extension-id",
+	]);
+	assert.deepEqual(rule.condition.requestDomains, ["www.youtube.com"]);
+	assert.equal(
+		rule.condition.urlFilter,
+		"|https://www.youtube.com/youtubei/v1/player",
+	);
+	assert.deepEqual(rule.condition.resourceTypes, ["xmlhttprequest"]);
+	assert.equal(
+		rule.action.requestHeaders[0].value,
+		"https://www.youtube.com",
+	);
+});
 
 test("metadata requests use fixed endpoints and reject unsupported paths", async () => {
 	const original = globalThis.fetch;

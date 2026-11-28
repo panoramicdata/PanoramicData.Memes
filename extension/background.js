@@ -8,12 +8,17 @@ import {
 	publicVideoInfo,
 	providerRequest,
 	validateRequest,
+	youtubeHeaderRule,
 } from "./protocol.js";
 
 let session;
 
 async function youtube() {
 	if (!session) {
+		await chrome.declarativeNetRequest.updateDynamicRules({
+			removeRuleIds: [1],
+			addRules: [youtubeHeaderRule(chrome.runtime.id)],
+		});
 		session = Innertube.create({
 			retrieve_player: false,
 			fetch: metadataFetch,

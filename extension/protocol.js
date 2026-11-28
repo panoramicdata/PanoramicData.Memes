@@ -1,6 +1,35 @@
 export const protocol = "panoramic-memes-v1";
 const operations = new Set(["info", "captions", "source"]);
 
+export function youtubeHeaderRule(extensionId) {
+	const rule = {
+		id: 1,
+		priority: 1,
+		action: {
+			type: "modifyHeaders",
+			requestHeaders: [
+				{
+					header: "origin",
+					operation: "set",
+					value: "https://www.youtube.com",
+				},
+				{
+					header: "referer",
+					operation: "set",
+					value: "https://www.youtube.com/",
+				},
+			],
+		},
+		condition: {
+			requestDomains: ["www.youtube.com"],
+			initiatorDomains: [extensionId],
+			urlFilter: "|https://www.youtube.com/youtubei/v1/player",
+			resourceTypes: ["xmlhttprequest"],
+		},
+	};
+	return rule;
+}
+
 export function validateRequest(request, senderUrl) {
 	const origin = new URL(senderUrl).origin;
 	if (
