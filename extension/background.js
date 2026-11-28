@@ -73,20 +73,24 @@ async function captions(info, request, signal) {
 			"The video provider returned an unsupported caption address.",
 		);
 	}
-	url.searchParams.set("fmt", "json3");
-	const response = await fetch(
-		"https://www.youtube.com/api/timedtext?" +
-			[...url.searchParams]
-				.map(
-					([name, value]) =>
-						`${encodeURIComponent(name)}=${encodeURIComponent(value)}`,
-				)
-				.join("&"),
-		{ credentials: "omit", redirect: "error", signal },
-	);
-	if (!response.ok)
-		throw new Error("YouTube could not provide this caption track.");
-	return response.text();
+	const allowedHosts = new Set(["www.youtube.com"]);
+	if (allowedHosts.has(url.hostname)) {
+		url.searchParams.set("fmt", "json3");
+		const response = await fetch(
+			"https://www.youtube.com/api/timedtext?" +
+				[...url.searchParams]
+					.map(
+						([name, value]) =>
+							`${encodeURIComponent(name)}=${encodeURIComponent(value)}`,
+					)
+					.join("&"),
+			{ credentials: "omit", redirect: "error", signal },
+		);
+		if (!response.ok)
+			throw new Error("YouTube could not provide this caption track.");
+		return response.text();
+	}
+	throw new Error("The caption host is not supported.");
 }
 
 async function streamSource(port, info, signal) {
