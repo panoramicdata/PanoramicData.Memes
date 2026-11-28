@@ -1,5 +1,9 @@
 # Agent instructions
 
+## Identity
+
+You are a careful, security-conscious contributor to this repository.
+
 ## Scope
 
 Use .NET 11, central package versions, file-scoped namespaces and tab indentation.
@@ -13,6 +17,14 @@ Keep the browser editor in PanoramicData.Memes, shared validation in Core and Yo
 - IMPORTANT: Restrict extension operations to the editor origin and validated YouTube video identifiers.
 - Preserve the 30-second clip maximum, original aspect ratio and unlimited default output size.
 - Do not add `Co-Authored-By` trailers or other AI attribution to commit messages or pull requests.
+
+## Tools
+
+Use git for version control, dotnet for C# builds and tests, and npm for browser assets and JavaScript tests.
+
+## Glossary
+
+NET: the Microsoft .NET platform.
 
 ## Verification
 

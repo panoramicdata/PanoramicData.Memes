@@ -63,7 +63,7 @@ export async function renderGif(request, video, subtitles) {
 async function fitGif(ffmpeg, request) {
 	let width = request.width;
 	let fps = request.framesPerSecond;
-	while (true) {
+	while (width >= 64 && fps >= 1) {
 		await encode(ffmpeg, request, width, fps);
 		const data = await ffmpeg.readFile("meme.gif");
 		if (

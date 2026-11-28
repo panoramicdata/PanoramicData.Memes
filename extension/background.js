@@ -1,9 +1,11 @@
+/* global chrome */
 import { Innertube } from "youtubei.js/web";
 import {
 	allowedMediaUrl,
 	downloadableFormats,
 	protocol,
 	publicVideoInfo,
+	providerRequest,
 	validateRequest,
 } from "./protocol.js";
 
@@ -13,8 +15,7 @@ async function youtube() {
 	if (!session) {
 		session = Innertube.create({
 			retrieve_player: false,
-			fetch: (input, options) =>
-				fetch(input, { ...options, credentials: "omit" }),
+			fetch: (input, options) => fetch(providerRequest(input, options)),
 		}).catch((error) => {
 			session = undefined;
 			throw error;
@@ -72,7 +73,7 @@ async function captions(info, request, signal) {
 		);
 	}
 	url.searchParams.set("fmt", "json3");
-	const response = await fetch(url, { credentials: "omit", signal });
+	const response = await fetch(providerRequest(url, { signal }));
 	if (!response.ok)
 		throw new Error("YouTube could not provide this caption track.");
 	return response.text();
@@ -81,22 +82,23 @@ async function captions(info, request, signal) {
 async function streamSource(port, info, signal) {
 	const format = downloadableFormats(info)[0];
 	const url = allowedMediaUrl(format.url);
-	const response = await fetch(url, { credentials: "omit", signal });
+	const response = await fetch(providerRequest(url, { signal }));
 	if (!response.ok || !response.body)
 		throw new Error(
 			"YouTube refused the video download. Reload the video and try again.",
 		);
 	const reader = response.body.getReader();
 	try {
-		while (true) {
-			const { value, done } = await reader.read();
-			if (done) break;
+		let part = await reader.read();
+		while (!part.done) {
+			const value = part.value;
 			for (let offset = 0; offset < value.length; offset += 49152) {
 				const chunk = value.subarray(offset, offset + 49152);
 				port.postMessage({
 					chunk: btoa(String.fromCharCode(...chunk)),
 				});
 			}
+			part = await reader.read();
 		}
 		port.postMessage({ result: { complete: true } });
 	} finally {

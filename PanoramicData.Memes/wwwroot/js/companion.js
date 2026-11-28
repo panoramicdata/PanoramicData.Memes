@@ -3,25 +3,29 @@ const pending = new Map();
 
 window.addEventListener("message", (event) => {
 	if (
-		event.source !== window ||
-		event.origin !== location.origin ||
-		event.data?.protocol !== protocol ||
-		event.data.direction !== "response"
+		event.origin !== "https://memes.panoramicdata.com" &&
+		event.origin !== "http://localhost:5187"
 	)
 		return;
-	const job = pending.get(event.data.id);
+	if (event.source !== window) return;
+	receiveResponse(event.data);
+});
+
+function receiveResponse(data) {
+	if (data?.protocol !== protocol || data.direction !== "response") return;
+	const job = pending.get(data.id);
 	if (!job) return;
-	if (event.data.chunk) {
-		const text = atob(event.data.chunk);
+	if (data.chunk) {
+		const text = atob(data.chunk);
 		job.chunks.push(
 			Uint8Array.from(text, (character) => character.charCodeAt(0)),
 		);
 		return;
 	}
 	clearTimeout(job.timeout);
-	pending.delete(event.data.id);
-	if (event.data.error) {
-		job.reject(new Error(event.data.error));
+	pending.delete(data.id);
+	if (data.error) {
+		job.reject(new Error(data.error));
 		return;
 	}
 	if (job.operation === "source") {
@@ -36,8 +40,8 @@ window.addEventListener("message", (event) => {
 			offset += chunk.length;
 		}
 		job.resolve(result);
-	} else job.resolve(event.data.result);
-});
+	} else job.resolve(data.result);
+}
 
 function send(operation, details, timeoutMilliseconds) {
 	return new Promise((resolve, reject) => {

@@ -11,18 +11,38 @@ export function validateRequest(request, senderUrl) {
 			"This companion only serves the Panoramic Memes editor.",
 		);
 	}
-	if (
-		!operations.has(request.operation) ||
-		!/^[\w-]{11}$/.test(request.videoId)
-	) {
+	if (!operations.has(request.operation) || !validVideoId(request.videoId)) {
 		throw new Error("Invalid YouTube request.");
 	}
 	if (
 		request.operation === "captions" &&
-		!/^[\w.-]{1,40}$/.test(request.language)
+		!validCharacters(request.language, 1, 40)
 	) {
 		throw new Error("Invalid caption language.");
 	}
+}
+
+function validVideoId(value) {
+	return validCharacters(value, 11, 11) && !value.includes(".");
+}
+
+export function providerRequest(input, options) {
+	const request = new Request(input, options);
+	const url = new URL(request.url);
+	const hosts = new Set(["www.youtube.com", "youtubei.googleapis.com"]);
+	if (
+		url.protocol !== "https:" ||
+		(!hosts.has(url.hostname) &&
+			!url.hostname.endsWith(".googlevideo.com")) ||
+		url.port ||
+		url.username ||
+		url.password
+	) {
+		throw new Error(
+			"Only public YouTube provider addresses are supported.",
+		);
+	}
+	return new Request(request, { credentials: "omit", redirect: "error" });
 }
 
 export function downloadableFormats(info) {
@@ -55,7 +75,7 @@ export function publicVideoInfo(info, videoId) {
 			"YouTube did not provide a browser-downloadable format for this video.",
 		);
 	const format = formats[0];
-	return {
+	const result = {
 		id: videoId,
 		title: info.basic_info.title,
 		duration: info.basic_info.duration,
@@ -67,6 +87,7 @@ export function publicVideoInfo(info, videoId) {
 			automatic: track.kind === "asr",
 		})),
 	};
+	return result;
 }
 
 export function allowedMediaUrl(value) {
@@ -83,4 +104,15 @@ export function allowedMediaUrl(value) {
 		);
 	}
 	return url;
+}
+
+function validCharacters(value, minimum, maximum) {
+	const allowed =
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-";
+	return (
+		typeof value === "string" &&
+		value.length >= minimum &&
+		value.length <= maximum &&
+		[...value].every((character) => allowed.includes(character))
+	);
 }

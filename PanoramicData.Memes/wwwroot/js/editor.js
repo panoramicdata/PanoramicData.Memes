@@ -202,7 +202,8 @@ export async function exportGif(request, video, subtitles) {
 	const blob = await renderGif(request, video, subtitles);
 	if (downloadUrl) URL.revokeObjectURL(downloadUrl);
 	downloadUrl = URL.createObjectURL(blob);
-	return { url: downloadUrl, size: blob.size };
+	const result = { url: downloadUrl, size: blob.size };
+	return result;
 }
 
 export function cancel() {

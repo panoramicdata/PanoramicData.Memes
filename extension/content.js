@@ -1,15 +1,19 @@
+/* global chrome */
 (() => {
 	const protocol = "panoramic-memes-v1";
 	const active = new Map();
 	window.addEventListener("message", (event) => {
 		if (
-			event.source !== window ||
-			event.origin !== location.origin ||
-			event.data?.protocol !== protocol ||
-			event.data.direction !== "request"
+			event.origin !== "https://memes.panoramicdata.com" &&
+			event.origin !== "http://localhost:5187"
 		)
 			return;
-		const { id, operation, videoId, language, automatic } = event.data;
+		if (event.source !== window) return;
+		receiveRequest(event.data);
+	});
+	function receiveRequest(data) {
+		if (data?.protocol !== protocol || data.direction !== "request") return;
+		const { id, operation, videoId, language, automatic } = data;
 		if (operation === "hello") {
 			reply(id, { result: { version: "0.1.0" } });
 			return;
@@ -41,7 +45,7 @@
 			}
 		});
 		port.postMessage({ operation, videoId, language, automatic });
-	});
+	}
 	function reply(id, message) {
 		window.postMessage(
 			{ protocol, direction: "response", id, ...message },

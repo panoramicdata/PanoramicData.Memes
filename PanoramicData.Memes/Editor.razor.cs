@@ -8,7 +8,7 @@ namespace PanoramicData.Memes;
 /// <summary>The WebAssembly meme editor.</summary>
 public partial class Editor
 {
-	private string _url = string.Empty;
+	private string Url { get; set; } = string.Empty;
 	private string _loadedUrl = string.Empty;
 	private VideoInfo? _video;
 	private NumericRange _range = new(0, 5);
@@ -19,10 +19,10 @@ public partial class Editor
 	private Caption? _selected;
 	private double _playhead;
 	private int _trackIndex;
-	private int _width = 480;
-	private int _fps = 15;
-	private double _maxSize;
-	private bool _showGuides = true;
+	private int OutputWidth { get; set; } = 480;
+	private int FramesPerSecond { get; set; } = 15;
+	private double MaxSizeMegabytes { get; set; }
+	private bool ShowGuides { get; set; } = true;
 	private bool _busy;
 	private bool _error;
 	private string _message = string.Empty;
@@ -60,7 +60,7 @@ public partial class Editor
 	{
 		await WorkAsync("Loading your video…", async token =>
 		{
-			var canonical = YouTubeUrl.Canonical(_url);
+			var canonical = YouTubeUrl.Canonical(Url);
 			var video = await InvokeCompanionAsync<VideoInfo>("getVideoInfo", canonical, token).ConfigureAwait(true)
 				?? throw new InvalidOperationException("The video details were empty.");
 			_video = video;
@@ -226,7 +226,7 @@ public partial class Editor
 		}
 		await WorkAsync("Rendering your GIF. Larger clips can take a few minutes…", async token =>
 		{
-			var request = new MemeRequest { VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = _width, FramesPerSecond = _fps, MaxSizeMegabytes = _maxSize, Captions = _captions };
+			var request = new MemeRequest { VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
 			request.Validate();
 			var result = await InvokeExportAsync(request, token).ConfigureAwait(true);
 			_download = result.Url;
@@ -329,7 +329,7 @@ public partial class Editor
 	{
 		var shadow = caption.DropShadow ? "2px 2px 3px #000" : "none";
 		var outline = caption.Outline ? "2px #000" : "0 transparent";
-		var guide = _showGuides ? "1px dashed #c4f366" : "none";
+		var guide = ShowGuides ? "1px dashed #c4f366" : "none";
 		return FormattableString.Invariant($"font-size:{caption.FontSize / 4.8:0.##}cqw;text-shadow:{shadow};-webkit-text-stroke:{outline};outline:{guide}");
 	}
 

@@ -3,3 +3,4 @@ exclude_paths:
   - "**/obj/**"
   - "**/wwwroot/vendor/**"
   - "extension/dist/**"
+  - "package-lock.json"
