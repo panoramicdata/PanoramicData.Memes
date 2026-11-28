@@ -1,0 +1,4 @@
+name: Application source
+paths-ignore:
+  - extension/dist
+  - '**/wwwroot/vendor'

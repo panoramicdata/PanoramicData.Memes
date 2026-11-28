@@ -26,8 +26,8 @@ jobs:
       - run: dotnet build --configuration Release --no-restore
       - run: dotnet pack --configuration Release --no-build --output temp/packages
       - run: dotnet test --project PanoramicData.Memes.Test -c Release --no-build -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --coverage-settings "${{ github.workspace }}/coverage.config" --results-directory "${{ github.workspace }}/TestResults"
+      - run: dotnet publish PanoramicData.Memes -c Release -o temp/publish
       - run: dotnet build -c Release -p:CodacyParity=true
-      - run: dotnet publish PanoramicData.Memes -c Release --no-restore -o temp/publish
       - uses: actions/upload-artifact@v7
         with:
           name: youtube-companion
