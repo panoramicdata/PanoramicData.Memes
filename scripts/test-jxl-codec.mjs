@@ -10,7 +10,10 @@ const { default: createEncoder } = await import(
 const encoder = await createEncoder({
 	wasmBinary: await readFile(`${directory}/encoder.wasm`),
 });
-const animation = encoder._jxl_create(4, 2, 1000, 100);
+const loops = process.argv[3] === "once" ? 1 : 0;
+const options = [4, 2, 1000, 100];
+if (process.argv[3] !== "legacy") options.push(loops);
+const animation = encoder._jxl_create(...options);
 assert.ok(animation, "Encoder initialised");
 const colors = [
 	[255, 0, 0],
@@ -59,7 +62,7 @@ assert.equal(info.height, 2);
 assert.equal(info.frames, 3);
 assert.equal(info.durationTicks, 600);
 assert.equal(info.ticksPerSecond, 1000);
-assert.equal(info.loopCount, 0);
+assert.equal(info.loopCount, loops);
 assert.deepEqual(info.colors, colors.flat());
 console.log(
 	`Animated JPEG XL verified: ${info.frames} frames, 0.6 seconds, exact RGB pixels, ${bytes.length} bytes.`,

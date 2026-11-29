@@ -18,4 +18,6 @@ runs:
         docker cp "$container:/codec/out/." temp/jxl-codec/
         docker rm "$container"
     - shell: bash
-      run: node scripts/test-jxl-codec.mjs
+      run: |
+        node scripts/test-jxl-codec.mjs
+        node scripts/test-jxl-codec.mjs temp/jxl-codec once

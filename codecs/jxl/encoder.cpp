@@ -32,7 +32,7 @@ static bool valid_options(uint32_t width, uint32_t height, uint32_t ticks, int q
 	return width > 0 && height > 0 && width <= 1920 && height <= 8192 && ticks > 0 && quality >= 1 && quality <= 100;
 }
 
-static bool set_image_info(Animation* animation, uint32_t width, uint32_t height, uint32_t ticks, int quality) {
+static bool set_image_info(Animation* animation, uint32_t width, uint32_t height, uint32_t ticks, int quality, uint32_t loops) {
 	JxlBasicInfo info;
 	JxlEncoderInitBasicInfo(&info);
 	info.xsize = width;
@@ -45,7 +45,7 @@ static bool set_image_info(Animation* animation, uint32_t width, uint32_t height
 	info.have_animation = JXL_TRUE;
 	info.animation.tps_numerator = ticks;
 	info.animation.tps_denominator = 1;
-	info.animation.num_loops = 0;
+	info.animation.num_loops = loops;
 	JxlColorEncoding color;
 	JxlColorEncodingSetToSRGB(&color, JXL_FALSE);
 	return JxlEncoderSetBasicInfo(animation->encoder, &info) == JXL_ENC_SUCCESS
@@ -67,12 +67,12 @@ static bool valid_frame(Animation* animation, const uint8_t* pixels, size_t leng
 
 extern "C" {
 
-Animation* jxl_create(uint32_t width, uint32_t height, uint32_t ticks_per_second, int quality) {
+Animation* jxl_create(uint32_t width, uint32_t height, uint32_t ticks_per_second, int quality, uint32_t loops) {
 	if (!valid_options(width, height, ticks_per_second, quality)) return nullptr;
 	auto animation = std::make_unique<Animation>();
 	animation->encoder = JxlEncoderCreate(nullptr);
 	if (!animation->encoder) return nullptr;
-	if (!set_image_info(animation.get(), width, height, ticks_per_second, quality)) return nullptr;
+	if (!set_image_info(animation.get(), width, height, ticks_per_second, quality, loops)) return nullptr;
 	if (!set_frame_settings(animation.get(), quality)) return nullptr;
 	animation->frame_bytes = static_cast<size_t>(width) * height * 4;
 	return animation.release();
