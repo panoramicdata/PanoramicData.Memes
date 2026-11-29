@@ -1,0 +1,36 @@
+name: JPEG XL codec
+on:
+  push:
+    branches: [main]
+    paths: ["codecs/jxl/**", "scripts/test-jxl-codec.mjs", ".github/workflows/codecs.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: actions/cache@v5
+        id: codec-cache
+        with:
+          path: temp/jxl-codec
+          key: jxl-wasm-${{ hashFiles('codecs/jxl/**') }}
+      - name: Build single-thread JPEG XL WebAssembly
+        if: steps.codec-cache.outputs.cache-hit != 'true'
+        run: |
+          docker build --tag memes-jxl-codec codecs/jxl
+          container=$(docker create memes-jxl-codec)
+          mkdir -p temp/jxl-codec
+          docker cp "$container:/codec/out/." temp/jxl-codec/
+          docker rm "$container"
+      - run: node scripts/test-jxl-codec.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jpeg-xl-codec
+          path: temp/jxl-codec
