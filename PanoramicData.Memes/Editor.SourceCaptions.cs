@@ -14,7 +14,6 @@ public partial class Editor
 	private int _sourceCaptionGeneration;
 	private string? _transcriptError;
 	private int _sourcePage;
-	private int _sourcePageSize = 4;
 	private string SourceSearch { get => _sourceSearch; set { _sourceSearch = value; _sourcePage = 0; } }
 	private IEnumerable<Caption> MatchingSourceCaptions => _sourceCaptions.Where(caption => caption.Text.Contains(_sourceSearch, StringComparison.OrdinalIgnoreCase));
 	private int SourcePageCount => Math.Max(1, (MatchingSourceCaptions.Count() + _sourcePageSize - 1) / _sourcePageSize);
@@ -56,7 +55,7 @@ public partial class Editor
 		try
 		{
 			var json = await InvokeCompanionAsync<string>("getCaptions", new CaptionImportRequest(_loadedUrl, track.Language, track.Automatic, 0, video.Duration), CancellationToken.None).ConfigureAwait(true);
-			if (_sourceCaptionGeneration == generation) { _sourceCaptions = [.. CaptionParser.Parse(json, 0, video.Duration).OrderBy(caption => caption.Start)]; }
+			ApplySourceTranscript(generation, json, video.Duration);
 		}
 		catch (Exception exception) when (exception is JSException or InvalidOperationException or System.Text.Json.JsonException)
 		{
@@ -67,6 +66,11 @@ public partial class Editor
 			if (_sourceCaptionGeneration == generation) { _sourceCaptionsLoading = false; }
 			await InvokeAsync(StateHasChanged);
 		}
+	}
+
+	private void ApplySourceTranscript(int generation, string json, double duration)
+	{
+		if (_sourceCaptionGeneration == generation) { _sourceCaptions = [.. CaptionParser.Parse(json, 0, duration).OrderBy(caption => caption.Start)]; }
 	}
 
 	private void ToggleSourceCaption(Caption caption)

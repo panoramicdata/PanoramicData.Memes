@@ -39,7 +39,7 @@ export function finalClipFrame(frames, start, end) {
 
 export function completionPosition(pending, actual, now) {
 	if (!pending) return { time: actual };
-	if (Math.abs(actual - pending.target) < 0.000001 || now >= pending.until)
+	if (Math.abs(actual - pending.target) < 1 / 1000000 || now >= pending.until)
 		return { time: actual };
 	return { time: pending.target, pending };
 }

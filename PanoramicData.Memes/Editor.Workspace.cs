@@ -7,6 +7,7 @@ public partial class Editor
 {
 	private string _workspaceMode = "source";
 	private int _captionPage;
+	private int _sourcePageSize = 4;
 	private int _historyPage;
 	private bool _workspaceSized;
 	private int _captionPageSize = 4;

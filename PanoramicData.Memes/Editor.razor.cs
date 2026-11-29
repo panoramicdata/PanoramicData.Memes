@@ -139,7 +139,7 @@ public partial class Editor
 			{
 				return;
 			}
-			_message = video.Tracks.Count > 0 ? "Video loaded. Start fresh or import a caption track." : "Video loaded. No existing captions were found; add your own.";
+			_message = video.Tracks.Count > 0 ? "Video loaded. Search the source captions on the left, or add your own on the right." : "Video loaded. No existing captions were found; add your own.";
 		}).ConfigureAwait(true);
 	}
 
