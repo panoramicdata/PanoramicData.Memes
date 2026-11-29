@@ -91,3 +91,15 @@ export function cancelCompanion() {
 	}
 	pending.clear();
 }
+
+export function getVideoInfo(url) {
+	return companion("info", { videoId: new URL(url).searchParams.get("v") });
+}
+
+export function getCaptions(request) {
+	return companion("captions", {
+		videoId: new URL(request.videoUrl).searchParams.get("v"),
+		language: request.language,
+		automatic: request.automatic,
+	});
+}

@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-test("the real editor transport plays once by default, optionally repeats, and permits source-only controls", async () => {
-	let tick;
-	let events;
-	const calls = [];
+function players() {
 	const output = {
 		style: {},
 		duration: 100,
@@ -42,6 +39,12 @@ test("the real editor transport plays once by default, optionally repeats, and p
 		},
 		destroy() {},
 	};
+	return { output, source };
+}
+
+function installSurface(output, source) {
+	let tick;
+	let events;
 	const elements = {
 		app: {},
 		"output-player": output,
@@ -82,6 +85,10 @@ test("the real editor transport plays once by default, optionally repeats, and p
 		return 1;
 	};
 	globalThis.clearInterval = () => {};
+	return { tick: () => tick(), events: () => events };
+}
+
+async function importEditor() {
 	const original = await readFile(
 		new URL("../PanoramicData.Memes/wwwroot/js/editor.js", import.meta.url),
 		"utf8",
@@ -100,6 +107,14 @@ test("the real editor transport plays once by default, optionally repeats, and p
 	const editor = await import(
 		"data:text/javascript;base64," + Buffer.from(code).toString("base64")
 	);
+	return editor;
+}
+
+test("the real editor transport plays once by default, optionally repeats, and permits source-only controls", async () => {
+	const { output, source } = players();
+	const controls = installSurface(output, source);
+	const editor = await importEditor();
+	const calls = [];
 	const reference = {
 		invokeMethodAsync: (...args) => {
 			calls.push(args);
@@ -108,23 +123,23 @@ test("the real editor transport plays once by default, optionally repeats, and p
 	};
 	editor.initialise(reference);
 	await editor.load({ id: "WboggjN_G-4" }, reference, 10, 12);
-	events.onReady({ target: source });
+	controls.events().onReady({ target: source });
 	await new Promise((resolve) => setImmediate(resolve));
 	editor.preview(10, 12);
 	source.time = 12.2;
-	tick();
+	controls.tick();
 	assert.equal(source.time, 11);
 	assert.equal(source.state, 2);
 	assert.equal(output.style.visibility, "visible");
 	editor.preview(10, 12, true);
 	source.time = 12.2;
-	tick();
+	controls.tick();
 	assert.equal(source.time, 10);
 	assert.equal(source.state, 1);
 	assert.equal(await editor.toggleSourcePlayback(), false);
 	assert.equal(await editor.toggleSourcePlayback(), true);
 	editor.seek(13);
-	tick();
+	controls.tick();
 	assert.equal(output.style.visibility, "hidden");
 	assert.ok(calls.some((call) => call[0] === "PlaybackStateChanged"));
 });

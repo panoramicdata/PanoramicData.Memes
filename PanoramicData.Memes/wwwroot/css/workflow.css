@@ -502,6 +502,7 @@
 .preset-pager {
 	display: none;
 }
+
 @media (max-width: 780px) {
 	.workspace-modes {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -728,7 +729,18 @@
 }
 
 @media (max-height: 500px) {
-.workspace .appearance-edit h3 { margin-bottom: 0; }
-.workspace .export-panel { padding: 4px; gap: 4px; }
-.workspace .output-options input, .workspace .output-options select, .workspace .output-options small { margin-top: 0; }
+	.workspace .appearance-edit h3 {
+		margin-bottom: 0;
+	}
+
+	.workspace .export-panel {
+		padding: 4px;
+		gap: 4px;
+	}
+
+	.workspace .output-options input,
+	.workspace .output-options select,
+	.workspace .output-options small {
+		margin-top: 0;
+	}
 }

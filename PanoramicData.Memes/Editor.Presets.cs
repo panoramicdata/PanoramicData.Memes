@@ -6,6 +6,7 @@ namespace PanoramicData.Memes;
 public partial class Editor
 {
 	private sealed record ExportPreset(string Name, int Width, int Fps, int Quality, FrameInterpolation Interpolation);
+	private FrameInterpolation Interpolation { get; set; }
 	private int _presetIndex;
 	private string _exportView = "settings";
 	private PresetSample[] _presetSamples = [];
@@ -28,7 +29,7 @@ public partial class Editor
 		await WorkAsync("Rendering preset comparisons…", async token =>
 		{
 			await InvokeBrowserAsync("pauseSource").ConfigureAwait(true);
-			var frame = await _module.InvokeAsync<SourceFrame>("currentFrame").ConfigureAwait(true);
+			var frame = await InvokePresetAsync<SourceFrame>("currentFrame", token).ConfigureAwait(true);
 			var start = Math.Clamp(frame.Start, _range.Start, Math.BitDecrement(_range.End));
 			var end = Math.Min(_range.End, motion ? start + 1 : frame.End);
 			var requests = new[] {
@@ -37,12 +38,24 @@ public partial class Editor
 				BuildPreset(new ExportPreset("High", 720, 60, 95, FrameInterpolation.Motion), start, end, motion),
 				BuildPreset(new ExportPreset("Current settings", OutputWidth, FramesPerSecond, OutputQuality, Interpolation), start, end, motion)
 			};
-			_presetSamples = await _module.InvokeAsync<PresetSample[]>("renderPresetSamples", token, requests, _video).ConfigureAwait(true);
+			_presetSamples = await InvokePresetAsync<PresetSample[]>("renderPresetSamples", token, requests, _video).ConfigureAwait(true);
 			_presetFailures.Clear();
 			_presetIndex = 0;
 			_presetDescription = $"{(motion ? "Motion samples" : "Current frame")} at {SourceClock(start)} · {FormatName(OutputFormat)}";
 			_exportView = "compare";
 		}).ConfigureAwait(true);
+	}
+
+	private async ValueTask<T> InvokePresetAsync<T>(string method, CancellationToken token, params object?[] arguments)
+	{
+		try
+		{
+			return await _module!.InvokeAsync<T>(method, token, arguments).ConfigureAwait(true);
+		}
+		catch (JSException exception)
+		{
+			throw new InvalidOperationException(exception.Message, exception);
+		}
 	}
 
 	private PresetRender BuildPreset(ExportPreset preset, double start, double end, bool motion)

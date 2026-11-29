@@ -35,14 +35,7 @@ test("real WASM interpolation synthesises intermediate frames instead of repeati
 		assert.equal(code, 0);
 		const bytes = core.FS.readFile("frames.rgba");
 		assert.ok(bytes.length >= 14 * 32 * 32 * 4);
-		const frames = new Set();
-		for (let i = 0; i < bytes.length; i += 32 * 32 * 4)
-			frames.add(
-				Buffer.from(bytes.subarray(i, i + 32 * 32 * 4)).toString(
-					"base64",
-				),
-			);
-		distinct.push(frames.size);
+		distinct.push(distinctFrames(bytes));
 	}
 	assert.ok(
 		distinct[1] > distinct[0],
@@ -57,3 +50,12 @@ test("real WASM interpolation synthesises intermediate frames instead of repeati
 		/supported/,
 	);
 });
+
+function distinctFrames(bytes) {
+	const frames = new Set();
+	for (let i = 0; i < bytes.length; i += 32 * 32 * 4)
+		frames.add(
+			Buffer.from(bytes.subarray(i, i + 32 * 32 * 4)).toString("base64"),
+		);
+	return frames.size;
+}

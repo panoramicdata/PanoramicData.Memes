@@ -31,9 +31,7 @@ public partial class Editor
 	private int _trackIndex;
 	private int OutputWidth { get; set; } = 480;
 	private int FramesPerSecond { get; set; } = 15;
-	private FrameInterpolation Interpolation { get; set; }
 	private bool LoopExport { get; set; } = true;
-	private bool LoopPreview { get; set; }
 	private bool _sourceIsPlaying;
 	private int OutputQuality { get; set; } = 85;
 	private MemeOutputFormat _outputFormat;
@@ -299,7 +297,14 @@ public partial class Editor
 	private async Task ToggleSourcePlaybackAsync()
 	{
 		if (_busy || _module is null || _video is null) { return; }
-		_sourceIsPlaying = await _module.InvokeAsync<bool>("toggleSourcePlayback").ConfigureAwait(true);
+		try
+		{
+			_sourceIsPlaying = await _module.InvokeAsync<bool>("toggleSourcePlayback").ConfigureAwait(true);
+		}
+		catch (JSException exception)
+		{
+			await BrowserError(exception.Message).ConfigureAwait(true);
+		}
 	}
 	private Task SourceVideoStartAsync() => SeekSourceAsync(0);
 	private Task SourceClipStartAsync() => SeekSourceAsync(_range.Start);

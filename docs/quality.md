@@ -82,3 +82,5 @@ Managed component scenarios verify named session saves in the first Projects tab
 JPEG XL loop metadata changes use versioned worker and codec URLs so a cached older codec cannot silently discard the requested repeat count. Both play-once and looping outputs are independently decoded, and the extended codec remains callable by the previous four-argument worker during deployment.
 
 The expanded workspace check covers 60 viewport/view combinations (nine main tabs plus Export Settings, Compare and Result) and eight reduced-height editing-keyboard views. It caught landscape control overflow and a fixture setup that failed to reselect Export after the first viewport callback; both are corrected. Explicit tab selection now also takes precedence over the initial automatic mode choice.
+
+Run both the normal Release build and CodacyParity: the parity configuration disables the framework analyzer that enforces explicit JS interop guards. CI caught unguarded new preset/transport calls after a clean parity-only build; guarded calls now surface failures through the editor.

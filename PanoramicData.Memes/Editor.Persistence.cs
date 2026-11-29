@@ -8,6 +8,7 @@ namespace PanoramicData.Memes;
 public partial class Editor
 {
 	private static readonly JsonSerializerOptions ProjectJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+	private bool LoopPreview { get; set; }
 	private string _sessionName = string.Empty;
 	private Guid _sessionId = Guid.NewGuid();
 	private bool _sessionsReady;

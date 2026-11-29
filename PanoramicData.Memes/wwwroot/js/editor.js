@@ -1,4 +1,8 @@
 import {
+	renderPresetSamples as encodePresetSamples,
+	releasePresetSamples,
+} from "./preset-samples.js";
+import {
 	initialiseWorkspace,
 	disposeWorkspace,
 	fitPreviews,
@@ -8,11 +12,10 @@ import {
 	markShortcut,
 	ignoreTimelineKey,
 } from "./timeline-keys.js";
-import { companion } from "./companion.js";
 import { syncPreview, finalClipFrame, completionPosition } from "./preview.js";
 import { frameAt } from "./frames.js";
 import { createYouTubePlayer, youtubePosition } from "./youtube.js";
-export { checkCompanion } from "./companion.js";
+export { checkCompanion, getVideoInfo, getCaptions } from "./companion.js";
 export {
 	saveSession,
 	getSession,
@@ -459,18 +462,6 @@ export function preview(start, end, repeat = false) {
 	player?.playVideo?.();
 }
 
-export function getVideoInfo(url) {
-	return companion("info", { videoId: new URL(url).searchParams.get("v") });
-}
-
-export function getCaptions(request) {
-	return companion("captions", {
-		videoId: new URL(request.videoUrl).searchParams.get("v"),
-		language: request.language,
-		automatic: request.automatic,
-	});
-}
-
 export async function exportMedia(request, video, subtitles) {
 	let lastKey;
 	const report = (percent, stage) => {
@@ -526,48 +517,10 @@ export function setPreviewLoop(value) {
 	repeatPreview = !!value;
 }
 
-let presetUrls = [];
-function releasePresetSamples() {
-	for (const url of presetUrls) URL.revokeObjectURL(url);
-	presetUrls = [];
-}
-
-export async function renderPresetSamples(presets, video) {
-	const urls = [];
-	const results = [];
-	try {
-		for (const preset of presets) {
-			const result = await renderMedia(
-				preset.request,
-				video,
-				preset.subtitles,
-				(percent, stage) =>
-					reference
-						.invokeMethodAsync(
-							"RenderProgress",
-							percent,
-							preset.name + ": " + stage,
-						)
-						.catch(() => cancelEncoding()),
-			);
-			const url = URL.createObjectURL(result.blob);
-			urls.push(url);
-			results.push({
-				name: preset.name,
-				url,
-				width: result.width,
-				framesPerSecond: result.framesPerSecond,
-				quality: preset.request.quality,
-				interpolation: preset.presetInterpolation,
-				format: preset.request.format,
-				size: result.blob.size,
-			});
-		}
-	} catch (error) {
-		for (const url of urls) URL.revokeObjectURL(url);
-		throw error;
-	}
-	releasePresetSamples();
-	presetUrls = urls;
-	return results;
+export function renderPresetSamples(presets, video) {
+	return encodePresetSamples(presets, video, (percent, stage) =>
+		reference
+			.invokeMethodAsync("RenderProgress", percent, stage)
+			.catch(() => cancelEncoding()),
+	);
 }

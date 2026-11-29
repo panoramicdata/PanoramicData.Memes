@@ -221,32 +221,32 @@ async function verifyLoopMetadata(core) {
 				subtitles,
 			);
 			const bytes = new Uint8Array(await result.blob.arrayBuffer());
-			const buffer = Buffer.from(bytes);
-			const view = new DataView(
-				bytes.buffer,
-				bytes.byteOffset,
-				bytes.byteLength,
-			);
-			if (format === 0)
-				assert.equal(buffer.includes(Buffer.from("NETSCAPE2.0")), loop);
-			if (format === 2)
-				assert.equal(
-					view.getUint16(buffer.indexOf("ANIM") + 12, true),
-					loop ? 0 : 1,
-				);
-			if (format === 3)
-				assert.equal(
-					view.getUint32(buffer.indexOf("acTL") + 8, false),
-					loop ? 0 : 1,
-				);
-			if (format === 4)
-				await verifyJxl(bytes, {
-					frames: 3,
-					width: 64,
-					height: 36,
-					duration: 1,
-					loopCount: loop ? 0 : 1,
-				});
+			await assertRepeatMetadata(bytes, format, loop);
 		}
 	}
+}
+
+async function assertRepeatMetadata(bytes, format, loop) {
+	const buffer = Buffer.from(bytes);
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	if (format === 0)
+		assert.equal(buffer.includes(Buffer.from("NETSCAPE2.0")), loop);
+	if (format === 2)
+		assert.equal(
+			view.getUint16(buffer.indexOf("ANIM") + 12, true),
+			loop ? 0 : 1,
+		);
+	if (format === 3)
+		assert.equal(
+			view.getUint32(buffer.indexOf("acTL") + 8, false),
+			loop ? 0 : 1,
+		);
+	if (format === 4)
+		await verifyJxl(bytes, {
+			frames: 3,
+			width: 64,
+			height: 36,
+			duration: 1,
+			loopCount: loop ? 0 : 1,
+		});
 }
