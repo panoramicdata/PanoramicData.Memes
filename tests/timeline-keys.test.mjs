@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { timelineKey } from "../PanoramicData.Memes/wwwroot/js/timeline-keys.js";
+import {
+	timelineKey,
+	markShortcut,
+	ignoreTimelineKey,
+} from "../PanoramicData.Memes/wwwroot/js/timeline-keys.js";
 
 test("timeline shortcuts select boundaries and nudge exact frame counts", () => {
 	const calls = [];
@@ -59,4 +63,20 @@ test("caption shortcuts target caption handles and never change the video range"
 		["NudgeCaptionHandle", -10],
 		["NudgeCaptionHandle", 1],
 	]);
+});
+
+test("caption marks follow focus while text editing and browser shortcuts remain untouched", () => {
+	assert.equal(markShortcut("I", "caption"), "MarkCaptionIn");
+	assert.equal(markShortcut("o", "caption"), "MarkCaptionOut");
+	assert.equal(markShortcut("i", "video"), "MarkClipIn");
+	assert.equal(markShortcut("a", "caption"), undefined);
+	const body = { closest: () => null };
+	const text = {
+		closest: (selector) => (selector.startsWith("input,") ? {} : null),
+	};
+	const frame = { closest: () => ({}) };
+	assert.equal(ignoreTimelineKey({ target: body }), false);
+	assert.equal(ignoreTimelineKey({ target: text }), true);
+	assert.equal(ignoreTimelineKey({ target: frame }), false);
+	assert.equal(ignoreTimelineKey({ target: frame, ctrlKey: true }), true);
 });

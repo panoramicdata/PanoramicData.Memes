@@ -3,7 +3,11 @@ import {
 	disposeWorkspace,
 	fitPreviews,
 } from "./workspace.js";
-import { timelineKey } from "./timeline-keys.js";
+import {
+	timelineKey,
+	markShortcut,
+	ignoreTimelineKey,
+} from "./timeline-keys.js";
 import { companion } from "./companion.js";
 import { syncPreview } from "./preview.js";
 import { frameAt } from "./frames.js";
@@ -82,19 +86,9 @@ export function initialise(dotnet) {
 
 function installMarkShortcuts() {
 	keyHandler = (event) => {
-		if (event.ctrlKey || event.altKey || event.metaKey || event.repeat)
-			return;
-		if (
-			event.target.closest?.("input,textarea,select,[contenteditable]") &&
-			!event.target.closest?.(".frame-fields input")
-		)
-			return;
+		if (ignoreTimelineKey(event)) return;
 		if (timelineKey(event, reference, timelineScope)) return;
-		const operations =
-			timelineScope === "caption"
-				? { i: "MarkCaptionIn", o: "MarkCaptionOut" }
-				: { i: "MarkClipIn", o: "MarkClipOut" };
-		const operation = operations[event.key.toLowerCase()];
+		const operation = markShortcut(event.key, timelineScope);
 		if (!operation) return;
 		event.preventDefault();
 		reference
