@@ -2,7 +2,7 @@ FROM emscripten/emsdk:4.0.10@sha256:90b757eb11fa9a0e3ce4d2d9f76d932a56018e4accc3
 WORKDIR /codec
 RUN git clone --depth 1 --branch v0.13.0 https://github.com/libjxl/libjxl.git libjxl \
     && git -C libjxl submodule update --init --depth 1 third_party/brotli third_party/highway third_party/skcms
-COPY CMakeLists.txt encoder.cpp ./
+COPY CMakeLists.txt encoder.cpp inspect.cpp ./
 RUN emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build build --target encoder inspect -j 2 \
     && mkdir -p out/licenses \
