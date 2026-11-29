@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using System.Text.Json;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using PanoramicData.Blazor.Extensions;
@@ -9,6 +10,84 @@ namespace PanoramicData.Memes.Test;
 
 public sealed class EditorComponentTests
 {
+	[Fact]
+	public async Task FrameMarkButtonsIncludeOneWholeFrameWithoutSeekingOrPausing()
+	{
+		using var context = Context(false);
+		var editor = Load(context);
+		editor.WaitForElement(".change-video");
+		await editor.InvokeAsync(() => editor.Instance.SourceFramesReady(new SourceFrameMetadata("WboggjN_G-4", 101, 25, 0.04)));
+		editor.Find(".mark-in").Click();
+		editor.Find(".mark-out").Click();
+		editor.WaitForAssertion(() => {
+			editor.Find("input[aria-label='Clip start seconds']").GetAttribute("value").Should().Be("12.04");
+			editor.Find("input[aria-label='Clip end seconds']").GetAttribute("value").Should().Be("12.08");
+		});
+		context.JSInterop.Invocations["markRange"].Should().HaveCount(2);
+		context.JSInterop.Invocations["range"].Should().BeEmpty();
+		context.JSInterop.Invocations["pauseSource"].Should().BeEmpty();
+	}
+
+	[Fact]
+	public void CaptionEditsAreAutosavedAsPortableJson()
+	{
+		using var context = Context(false);
+		var editor = Load(context);
+		editor.WaitForElement(".generate-button:not([disabled])");
+		editor.Find(".caption-actions button").Click();
+		editor.Find("#caption-text").Input("Autosaved words");
+		editor.WaitForAssertion(() => {
+			var json = (string)context.JSInterop.Invocations["saveSession"].Last().Arguments[2]!;
+			var project = JsonSerializer.Deserialize<MemeProject>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+			project.Captions.Should().ContainSingle(caption => caption.Text == "Autosaved words");
+		});
+	}
+
+	[Fact]
+	public void ThePreviousSessionRestoresAutomaticallyAfterReload()
+	{
+		var project = new MemeProject { SourceUrl = "https://www.youtube.com/watch?v=WboggjN_G-4", Video = new VideoInfo("WboggjN_G-4", "Saved session", 101, 480, 272, []), Start = 2, End = 12, Format = MemeOutputFormat.WebP, Captions = [new Caption { Text = "Saved words", End = 3 }] };
+		var saved = new SavedMemeSession(Guid.NewGuid(), JsonSerializer.Serialize(project, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+		using var context = Context(false, savedSession: saved);
+		var editor = context.Render<Editor>();
+		editor.WaitForElement(".change-video");
+		editor.Find(".video-title").TextContent.Should().Be("Saved session");
+		editor.Find(".caption-select span").TextContent.Should().Be("SAVED WORDS");
+		editor.Find("input[aria-label='Clip start seconds']").GetAttribute("value").Should().Be("2");
+		editor.Find(".generate-button").TextContent.Should().Contain("WebP");
+	}
+
+	[Fact]
+	public void ExportReceivesTheSizeTargetAndDisplaysTheActualResultSettings()
+	{
+		using var context = Context(false);
+		var editor = Load(context);
+		editor.WaitForElement(".generate-button:not([disabled])");
+		editor.Find(".output-options input[min='0']").Input("0.3");
+		editor.Find(".generate-button").Click();
+		editor.WaitForElement(".download-link");
+		var request = (MemeRequest)context.JSInterop.Invocations["exportMedia"].Single().Arguments[0]!;
+		request.MaxSizeMegabytes.Should().Be(0.3);
+		editor.Find(".result .help").TextContent.Should().Contain("0.28 MB").And.Contain("196px").And.Contain("7fps").And.Contain("target ≤ 0.3 MB");
+	}
+
+	[Fact]
+	public async Task ClipRangeCanBeDraggedWhileTheOutputPreviewIsStillPreparing()
+	{
+		using var context = Context(false);
+		var editor = Load(context);
+		editor.WaitForElement("#clip-range .pd-range:not(.disabled)");
+		editor.Find(".preview-loading").TextContent.Should().Contain("Preparing output preview");
+		editor.Find("#clip-range .handle.end").PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { PointerId = 1, OffsetX = 0 });
+		editor.Find("#clip-range .handle.end").PointerMove(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { PointerId = 1, OffsetX = 40 });
+		editor.Find("#clip-range .handle.end").PointerUp();
+		editor.WaitForAssertion(() => editor.Find("input[aria-label='Clip end seconds']").GetAttribute("value").Should().NotBe("5"));
+		await editor.InvokeAsync(() => editor.Instance.OutputPreviewFailed("Preview download failed."));
+		editor.Find("input[aria-label='Clip start seconds']").HasAttribute("disabled").Should().BeFalse();
+		editor.Find("input[aria-label='Clip end seconds']").Change("25");
+		editor.WaitForAssertion(() => editor.Find(".duration-badge").TextContent.Should().Contain("25.0s"));
+	}
+
 	[Fact]
 	public void BulkAppearanceChangesOnlyCheckedCaptionsUntilApplyAllIsUsed()
 	{
@@ -23,7 +102,7 @@ public sealed class EditorComponentTests
 		editor.FindAll(".caption-checkbox")[0].Change(true);
 		editor.FindAll(".caption-checkbox")[1].Change(true);
 		editor.Find("#style-position").Change("Top");
-		editor.Find("#style-font-size").Change("64");
+		editor.Find("#style-font-size").Input("64");
 		editor.Find("#style-all-caps").Change(false);
 		editor.Find(".apply-selected").Click();
 		var rows = editor.FindAll(".caption-table tbody tr");
@@ -42,7 +121,7 @@ public sealed class EditorComponentTests
 		var editor = Load(context);
 		editor.WaitForElement(".generate-button:not([disabled])");
 		editor.Find("#style-position").Change("Center");
-		editor.Find("#style-font-size").Change("72");
+		editor.Find("#style-font-size").Input("72");
 		editor.Find(".save-defaults").Click();
 		editor.WaitForAssertion(() => editor.Markup.Should().Contain("Defaults saved"));
 		var saved = (string)context.JSInterop.Invocations["saveCaptionDefaults"].Single().Arguments[0]!;
@@ -81,16 +160,24 @@ public sealed class EditorComponentTests
 	}
 
 	[Theory]
-	[InlineData(true, "Companion detected.")]
-	[InlineData(false, "Companion not detected.")]
-	public void InstallationCheckShowsWhetherOurCompanionResponded(bool installed, string expected)
+	[InlineData(true)]
+	[InlineData(false)]
+	public void InstallationCheckShowsWhetherOurCompanionResponded(bool installed)
 	{
 		using var context = Context(false, installed);
 		var editor = context.Render<Editor>();
-		editor.WaitForAssertion(() => editor.Find(".companion-status").TextContent.Should().StartWith(expected));
+		editor.WaitForAssertion(() => editor.FindAll(".companion-ready").Should().HaveCount(installed ? 1 : 0));
+		if (installed)
+		{
+			editor.FindAll(".companion-setup").Should().BeEmpty();
+			editor.FindAll(".companion-check button").Should().BeEmpty();
+			editor.Find(".companion-ready").GetAttribute("aria-label").Should().Be("YouTube Companion connected");
+			return;
+		}
+		editor.WaitForAssertion(() => editor.Find(".companion-status").TextContent.Should().StartWith("Companion not detected."));
 		editor.FindAll(".companion-setup ol li").Should().HaveCount(4);
 		editor.Find(".companion-check button").Click();
-		editor.WaitForAssertion(() => editor.Find(".companion-status").TextContent.Should().StartWith(expected));
+		editor.WaitForAssertion(() => editor.Find(".companion-status").TextContent.Should().StartWith("Companion not detected."));
 	}
 
 	[Fact]
@@ -165,7 +252,8 @@ public sealed class EditorComponentTests
 	{
 		using var context = Context(false);
 		var editor = context.Render<Editor>();
-		editor.Find("#video-url").Change("https://localhost/private");
+		editor.WaitForElement(".source-input button:not([disabled])");
+		editor.Find("#video-url").Input("https://localhost/private");
 		editor.Find(".source-input button").Click();
 		editor.WaitForAssertion(() => editor.Find(".notice.error").TextContent.Should().Contain("YouTube"));
 		editor.Find(".generate-button").HasAttribute("disabled").Should().BeTrue();
@@ -174,12 +262,12 @@ public sealed class EditorComponentTests
 	private static IRenderedComponent<Editor> Load(BunitContext context)
 	{
 		var editor = context.Render<Editor>();
-		editor.Find("#video-url").Change("https://www.youtube.com/watch?v=WboggjN_G-4");
+		editor.Find("#video-url").Input("https://www.youtube.com/watch?v=WboggjN_G-4");
 		editor.Find(".source-input button").Click();
 		return editor;
 	}
 
-	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null)
+	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null)
 	{
 		var context = new BunitContext();
 		context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -187,6 +275,10 @@ public sealed class EditorComponentTests
 		module.Mode = JSRuntimeMode.Loose;
 		module.Setup<bool>("checkCompanion", _ => true).SetResult(installed);
 		module.Setup<string?>("getCaptionDefaults", _ => true).SetResult(savedDefaults);
+		module.Setup<SavedMemeSession?>("getActiveSession", _ => true).SetResult(savedSession);
+		module.Setup<MemeSessionSummary[]>("listSessions", _ => true).SetResult([]);
+		module.Setup<SourceFrame>("currentFrame", _ => true).SetResult(new SourceFrame(12.04, 12.08));
+		module.Setup<MediaDownload>("exportMedia", _ => true).SetResult(new MediaDownload("blob:test-download", 280000, 196, 7, 3));
 		module.Setup<VideoInfo>("getVideoInfo", _ => true).SetResult(new VideoInfo("WboggjN_G-4", "Video fixture", 101, 480, 272, captioned ? [new CaptionTrack("en", "English", true)] : []));
 		module.Setup<string>("getCaptions", _ => true).SetResult("{\"events\":[{\"tStartMs\":0,\"dDurationMs\":2000,\"segs\":[{\"utf8\":\"Imported words\"}]}]}");
 		context.Services.AddPanoramicDataBlazor();

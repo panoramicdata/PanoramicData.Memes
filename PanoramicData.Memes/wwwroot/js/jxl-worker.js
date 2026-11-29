@@ -1,0 +1,64 @@
+let codec;
+let animation;
+
+self.onmessage = async ({ data }) => {
+	try {
+		const result = await receive(data);
+		if (result instanceof Uint8Array)
+			self.postMessage({ id: data.id, result }, [result.buffer]);
+		else self.postMessage({ id: data.id, result });
+	} catch (error) {
+		self.postMessage({ id: data.id, error: error.message });
+	}
+};
+
+async function receive(message) {
+	if (message.operation === "init") {
+		const { default: createCodec } = await import(
+			"../vendor/jxl/encoder.js"
+		);
+		codec = await createCodec({
+			locateFile: (name) =>
+				new URL(`../vendor/jxl/${name}`, import.meta.url).href,
+		});
+		animation = codec._jxl_create(
+			message.width,
+			message.height,
+			message.fps * 1000,
+			message.quality,
+		);
+		if (!animation)
+			throw new Error("JPEG XL encoder could not initialise.");
+		return true;
+	}
+	if (message.operation === "frame") {
+		const pixels = message.pixels;
+		const pointer = codec._malloc(pixels.byteLength);
+		if (!pointer) throw new Error("JPEG XL encoder ran out of memory.");
+		try {
+			codec.HEAPU8.set(pixels, pointer);
+			if (
+				!codec._jxl_add(
+					animation,
+					pointer,
+					pixels.byteLength,
+					message.duration,
+					message.last ? 1 : 0,
+				)
+			)
+				throw new Error("JPEG XL frame encoding failed.");
+		} finally {
+			codec._free(pointer);
+		}
+		return true;
+	}
+	if (!codec._jxl_finish(animation))
+		throw new Error("JPEG XL animation could not be finalised.");
+	const result = codec.HEAPU8.slice(
+		codec._jxl_data(animation),
+		codec._jxl_data(animation) + codec._jxl_size(animation),
+	);
+	codec._jxl_destroy(animation);
+	animation = undefined;
+	return result;
+}

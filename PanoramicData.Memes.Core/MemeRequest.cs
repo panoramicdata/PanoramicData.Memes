@@ -15,6 +15,8 @@ public sealed class MemeRequest
 	public int FramesPerSecond { get; set; } = 15;
 	/// <summary>Gets or sets the output media format.</summary>
 	public MemeOutputFormat Format { get; set; }
+	/// <summary>Gets or sets quality for lossy codecs, from 1 to 100.</summary>
+	public int Quality { get; set; } = 85;
 	/// <summary>Gets or sets max size megabytes.</summary>
 	public double MaxSizeMegabytes { get; set; }
 	/// <summary>Gets or sets captions.</summary>
@@ -27,7 +29,7 @@ public sealed class MemeRequest
 		{
 			_ = YouTubeUrl.GetVideoId(VideoUrl);
 		}
-		if (!double.IsFinite(Start) || !double.IsFinite(End) || Start < 0 || End <= Start || End - Start > 30)
+		if (!double.IsFinite(Start) || !double.IsFinite(End) || Start < 0 || End <= Start || End - Start > 30 + 1e-9)
 		{
 			throw new ArgumentException("Choose a clip longer than zero and at most 30 seconds.");
 		}
@@ -41,9 +43,13 @@ public sealed class MemeRequest
 
 	private void ValidateOutput()
 	{
+		if (Format is not (MemeOutputFormat.Gif or MemeOutputFormat.Apng) && Quality is < 1 or > 100)
+		{
+			throw new ArgumentException("Choose an export quality from 1 to 100.");
+		}
 		if (!Enum.IsDefined(Format))
 		{
-			throw new ArgumentException("Choose GIF or MP4 output.");
+			throw new ArgumentException("Choose a supported export format.");
 		}
 		if (Width is < 64 or > 1920 || FramesPerSecond is < 1 or > 50)
 		{
@@ -82,5 +88,11 @@ public enum MemeOutputFormat
 	/// <summary>An animated GIF image.</summary>
 	Gif,
 	/// <summary>An H.264 MP4 video with available source audio.</summary>
-	Mp4
+	Mp4,
+	/// <summary>An animated WebP image.</summary>
+	WebP,
+	/// <summary>A lossless animated PNG image.</summary>
+	Apng,
+	/// <summary>An animated JPEG XL image.</summary>
+	Jxl
 }

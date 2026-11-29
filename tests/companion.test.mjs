@@ -10,11 +10,16 @@ test("installation probe detects the real content script and reports its absence
 			const listeners = [];
 			const page = {
 				addEventListener: (_, listener) => listeners.push(listener),
-				postMessage: (data) => queueMicrotask(() => {
-					for (const listener of listeners) {
-						listener({ data, origin: location.origin, source: page });
-					}
-				}),
+				postMessage: (data) =>
+					queueMicrotask(() => {
+						for (const listener of listeners) {
+							listener({
+								data,
+								origin: location.origin,
+								source: page,
+							});
+						}
+					}),
 			};
 			globalThis.window = page;
 			if (installed) await import("../extension/content.js");

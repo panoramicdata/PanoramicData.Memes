@@ -1,0 +1,194 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import createCore from "@ffmpeg/core";
+import { BrowserWorker } from "./fixtures/worker-adapter.mjs";
+
+globalThis.window = { addEventListener() {} };
+globalThis.self = {
+	location: { href: "https://local.invalid/ffmpeg-core.js" },
+};
+globalThis.Worker = BrowserWorker;
+const { localSource, renderWithEngine, probeWithEngine } = await import(
+	"../PanoramicData.Memes/wwwroot/js/encoder.js"
+);
+const subtitles =
+	"[Script Info]\nScriptType: v4.00+\nPlayResX: 480\nPlayResY: 270\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,DejaVu Sans,48,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,16,16,16,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:03.00,Default,,0,0,0,,SIZE TARGET TEST\n";
+
+function adapter(core) {
+	return {
+		on: (_, listener) => core.setProgress(listener),
+		off: () => core.setProgress(() => {}),
+		terminate() {},
+		async writeFile(path, bytes) {
+			const data =
+				typeof bytes === "string"
+					? bytes
+					: structuredClone(bytes, { transfer: [bytes.buffer] });
+			core.FS.writeFile(path, data);
+		},
+		async readFile(path) {
+			return core.FS.readFile(path);
+		},
+		async ffprobe(args) {
+			core.reset();
+			return core.ffprobe(...args);
+		},
+		async deleteFile(path) {
+			core.FS.unlink(path);
+		},
+		async exec(args) {
+			core.reset();
+			return core.exec(...args);
+		},
+	};
+}
+
+test("real WebAssembly GIF encoding respects two size targets across repeated worker transfers", async () => {
+	const core = await createCore({
+		wasmBinary: await readFile(
+			"PanoramicData.Memes/wwwroot/vendor/ffmpeg/core/ffmpeg-core.wasm",
+		),
+	});
+	const source = await createSource(core);
+	let reads = 0;
+	localSource(
+		{
+			arrayBuffer: async () => {
+				reads++;
+				return source.slice().buffer;
+			},
+		},
+		"sizing-source",
+	);
+	await verifySizeTargets(core);
+	assert.equal(reads, 1);
+	const timeline = await probeWithEngine(adapter(core), {
+		id: "sizing-source",
+	});
+	assert.equal(timeline.frames.length, 45);
+	assert.equal(timeline.duration, 3);
+	assert.equal(timeline.frameRate, 15);
+	await verifyAdditionalFormats(core);
+	await verifySingleFrame(core);
+});
+
+async function verifyAdditionalFormats(core) {
+	for (const format of [2, 3, 4]) {
+		const request = {
+			start: 0,
+			end: 3,
+			width: 160,
+			framesPerSecond: 5,
+			maxSizeMegabytes: 0,
+			format,
+			quality: 100,
+		};
+		const result = await renderWithEngine(
+			adapter(core),
+			request,
+			{ id: "sizing-source", width: 480, height: 270 },
+			subtitles,
+		);
+		const bytes = new Uint8Array(await result.blob.arrayBuffer());
+		if (format === 2)
+			assert.ok(Buffer.from(bytes).includes(Buffer.from("ANIM")));
+		if (format === 3)
+			assert.ok(Buffer.from(bytes).includes(Buffer.from("acTL")));
+		if (format === 4) await verifyJxl(bytes);
+	}
+}
+
+async function verifyJxl(bytes) {
+	const { default: createDecoder } = await import(
+		"../temp/jxl-codec/inspect.js"
+	);
+	const lines = [];
+	const decoder = await createDecoder({
+		wasmBinary: await readFile("temp/jxl-codec/inspect.wasm"),
+		noInitialRun: true,
+		noExitRuntime: true,
+		print: (line) => lines.push(line),
+	});
+	decoder.FS.writeFile("clip.jxl", bytes);
+	assert.equal(decoder.callMain(["clip.jxl"]) ?? 0, 0);
+	const info = JSON.parse(lines.find((line) => line.startsWith("{")));
+	assert.equal(info.frames, 15);
+	assert.equal(info.width, 160);
+	assert.equal(info.height, 90);
+	assert.equal(info.durationTicks / info.ticksPerSecond, 3);
+}
+
+async function createSource(core) {
+	core.FS.writeFile(
+		"DejaVuSans-Bold.ttf",
+		await readFile(
+			"PanoramicData.Memes/wwwroot/vendor/DejaVuSans-Bold.ttf",
+		),
+	);
+	assert.equal(
+		core.exec(
+			"-f",
+			"lavfi",
+			"-i",
+			"testsrc=size=480x270:rate=15",
+			"-t",
+			"3",
+			"-c:v",
+			"libx264",
+			"-preset",
+			"ultrafast",
+			"-pix_fmt",
+			"yuv420p",
+			"-y",
+			"input.mp4",
+		),
+		0,
+	);
+	return core.FS.readFile("input.mp4");
+}
+
+async function verifySizeTargets(core) {
+	for (const maxSizeMegabytes of [0.03, 0.015]) {
+		const progress = [];
+		const request = {
+			start: 0,
+			end: 3,
+			width: 480,
+			framesPerSecond: 15,
+			maxSizeMegabytes,
+		};
+		const result = await renderWithEngine(
+			adapter(core),
+			request,
+			{ id: "sizing-source", width: 480, height: 270 },
+			subtitles,
+			(percent) => progress.push(percent),
+		);
+		assert.ok(result.blob.size <= maxSizeMegabytes * 1000000);
+		assert.ok(result.attempts > 1);
+		assert.ok(progress.some((percent) => percent > 0));
+		const bytes = new Uint8Array(await result.blob.arrayBuffer());
+		assert.equal(bytes[6] + bytes[7] * 256, result.width);
+	}
+}
+
+async function verifySingleFrame(core) {
+	const single = await renderWithEngine(
+		adapter(core),
+		{
+			start: 2.933333333333333,
+			end: 3,
+			width: 160,
+			framesPerSecond: 5,
+			maxSizeMegabytes: 0,
+			format: 0,
+		},
+		{ id: "sizing-source", width: 480, height: 270 },
+		subtitles,
+	);
+	assert.ok(
+		single.blob.size > 100,
+		"The inclusive last frame must produce a nonempty GIF",
+	);
+}

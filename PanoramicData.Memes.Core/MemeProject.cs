@@ -1,0 +1,122 @@
+namespace PanoramicData.Memes.Core;
+
+/// <summary>Portable editing state. Media bytes and credentials are never included.</summary>
+public sealed class MemeProject
+{
+	/// <summary>Gets or sets the supported JSON schema version.</summary>
+	public int SchemaVersion { get; set; } = 1;
+	/// <summary>Gets or sets the canonical YouTube source, or empty for a local file.</summary>
+	public string SourceUrl { get; set; } = string.Empty;
+	/// <summary>Gets or sets the URL input, including an unfinished source selection.</summary>
+	public string SourceInput { get; set; } = string.Empty;
+	/// <summary>Gets or sets the source metadata.</summary>
+	public VideoInfo? Video { get; set; }
+	/// <summary>Gets or sets clip start in source seconds.</summary>
+	public double Start { get; set; }
+	/// <summary>Gets or sets clip end in source seconds.</summary>
+	public double End { get; set; } = 5;
+	/// <summary>Gets or sets the editable captions.</summary>
+	public List<Caption> Captions { get; set; } = [];
+	/// <summary>Gets or sets defaults used for future captions in this session.</summary>
+	public CaptionAppearance Defaults { get; set; } = new();
+	/// <summary>Gets or sets the current appearance controls, including unapplied edits.</summary>
+	public CaptionAppearance Appearance { get; set; } = new();
+	/// <summary>Gets or sets captions selected for bulk styling.</summary>
+	public List<Guid> SelectedCaptionIds { get; set; } = [];
+	/// <summary>Gets or sets the caption currently being edited.</summary>
+	public Guid? EditingCaptionId { get; set; }
+	/// <summary>Gets or sets whether preview position guides are shown.</summary>
+	public bool ShowGuides { get; set; } = true;
+	/// <summary>Gets or sets the requested output width.</summary>
+	public int Width { get; set; } = 480;
+	/// <summary>Gets or sets requested frames per second.</summary>
+	public int FramesPerSecond { get; set; } = 15;
+	/// <summary>Gets or sets the chosen output format.</summary>
+	public MemeOutputFormat Format { get; set; }
+	/// <summary>Gets or sets the optional size target in decimal megabytes.</summary>
+	public double MaxSizeMegabytes { get; set; }
+	/// <summary>Gets or sets image codec quality, from 1 to 100.</summary>
+	public int Quality { get; set; } = 85;
+
+	/// <summary>Checks portable state before restoring it, while allowing unfinished caption text and timing edits.</summary>
+	public void Validate()
+	{
+		if (SchemaVersion != 1)
+		{
+			throw new ArgumentException("This project uses an unsupported schema version.");
+		}
+		ArgumentNullException.ThrowIfNull(Captions);
+		ArgumentNullException.ThrowIfNull(SourceUrl);
+		ArgumentNullException.ThrowIfNull(Defaults);
+		ArgumentNullException.ThrowIfNull(Appearance);
+		ArgumentNullException.ThrowIfNull(SelectedCaptionIds);
+		Defaults.Validate();
+		if (!Enum.IsDefined(Format) || !double.IsFinite(MaxSizeMegabytes))
+		{
+			throw new ArgumentException("The project has invalid output settings.");
+		}
+		ValidateSource();
+		ValidateVideo();
+		ValidateCaptions();
+	}
+
+	private void ValidateSource()
+	{
+		if (!string.IsNullOrEmpty(SourceUrl))
+		{
+			var id = YouTubeUrl.GetVideoId(SourceUrl);
+			if (Video is null || id != Video.Id)
+			{
+				throw new ArgumentException("The project source and video identifier do not match.");
+			}
+		}
+	}
+
+	private void ValidateCaptions()
+	{
+		foreach (var caption in Captions)
+		{
+			ArgumentNullException.ThrowIfNull(caption);
+			ArgumentNullException.ThrowIfNull(caption.Text);
+			caption.Validate();
+			if (!double.IsFinite(caption.Start) || !double.IsFinite(caption.End))
+			{
+				throw new ArgumentException("Caption times must be finite.");
+			}
+		}
+		if (Captions.Select(caption => caption.Id).Distinct().Count() != Captions.Count)
+		{
+			throw new ArgumentException("Caption identifiers must be unique.");
+		}
+	}
+
+	private void ValidateVideo()
+	{
+		if (!ValidClipRange())
+		{
+			throw new ArgumentException("The project clip must be at most 30 seconds.");
+		}
+		if (Video is null)
+		{
+			if (Captions.Count > 0)
+			{
+				throw new ArgumentException("Captioned projects must include video metadata.");
+			}
+			return;
+		}
+		ArgumentNullException.ThrowIfNull(Video.Tracks);
+		ArgumentNullException.ThrowIfNull(Video.Id);
+		ArgumentNullException.ThrowIfNull(Video.Title);
+		if (!ValidVideoInfo(Video) || End > Video.Duration)
+		{
+			throw new ArgumentException("The project has invalid video metadata.");
+		}
+		foreach (var track in Video.Tracks)
+		{
+			ArgumentNullException.ThrowIfNull(track);
+		}
+	}
+
+	private bool ValidClipRange() => double.IsFinite(Start) && double.IsFinite(End) && Start >= 0 && End > Start && End - Start <= 30 + 1e-9;
+	private static bool ValidVideoInfo(VideoInfo video) => double.IsFinite(video.Duration) && video.Duration > 0 && video.Width is >= 1 and <= 8192 && video.Height is >= 1 and <= 8192;
+}

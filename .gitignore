@@ -12,3 +12,4 @@ node_modules/
 extension/dist/
 PanoramicData.Memes/wwwroot/vendor/ffmpeg/
 PanoramicData.Memes/wwwroot/downloads/
+PanoramicData.Memes/wwwroot/vendor/jxl/

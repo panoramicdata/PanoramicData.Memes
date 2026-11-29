@@ -26,10 +26,16 @@ public partial class Editor
 	private double _sourceTime;
 	private bool _inClip = true;
 	private bool _outputReady;
+	private string? _previewFailure;
 	private bool _choosingSource;
+	private bool _downloadPreviewError;
+	private bool _frameMarkersReady;
+	private double _minimumClipDuration = 1 / 30.0;
+	private string _frameMarkerStatus = "Reading source frame times…";
 	private int _trackIndex;
 	private int OutputWidth { get; set; } = 480;
 	private int FramesPerSecond { get; set; } = 15;
+	private int OutputQuality { get; set; } = 85;
 	private MemeOutputFormat _outputFormat;
 	private MemeOutputFormat OutputFormat { get => _outputFormat; set => _outputFormat = value; }
 	private MemeOutputFormat _downloadFormat;
@@ -44,10 +50,13 @@ public partial class Editor
 	private string _activity = string.Empty;
 	private string? _download;
 	private string _downloadSize = string.Empty;
+	private double? _renderPercent;
+	private string _renderStage = string.Empty;
 	private IJSObjectReference? _module;
 	private DotNetObjectReference<Editor>? _reference;
 	private CancellationTokenSource? _cancellation;
 	private double Duration => _range.End - _range.Start;
+	private string DurationLabel => Duration.ToString(Duration < 1 ? "0.###" : "0.0", CultureInfo.InvariantCulture);
 	private bool IsEditing => _video is not null && !_choosingSource;
 	private string StageStyle => FormattableString.Invariant($"aspect-ratio:{_video?.Width ?? 16}/{_video?.Height ?? 9}");
 	private IEnumerable<Caption> ActiveCaptions => _captions.Where(x => _playhead >= x.Start && _playhead < x.End);
@@ -64,6 +73,7 @@ public partial class Editor
 				await InvokeBrowserAsync("initialise", _reference).ConfigureAwait(true);
 				await LoadCaptionDefaultsAsync().ConfigureAwait(true);
 				await CheckCompanionAsync().ConfigureAwait(true);
+				await InitialiseSessionsAsync().ConfigureAwait(true);
 				StateHasChanged();
 			}
 			catch (JSException exception)
@@ -72,6 +82,10 @@ public partial class Editor
 				_error = true;
 				StateHasChanged();
 			}
+		}
+		else
+		{
+			await SaveCurrentSessionAsync().ConfigureAwait(true);
 		}
 	}
 
@@ -174,9 +188,18 @@ public partial class Editor
 			var canonical = YouTubeUrl.Canonical(Url);
 			var video = await InvokeCompanionAsync<VideoInfo>("getVideoInfo", canonical, token).ConfigureAwait(true)
 				?? throw new InvalidOperationException("The video details were empty.");
+			if (_video is not null)
+			{
+				await SaveCurrentSessionAsync(true).ConfigureAwait(true);
+				_sessionId = Guid.NewGuid();
+			}
+			_awaitingLocalFile = false;
 			_video = video;
 			_choosingSource = false;
 			_outputReady = false;
+			_frameMarkersReady = false;
+			_frameMarkerStatus = "Reading source frame times…";
+			_previewFailure = null;
 			_inClip = true;
 			_download = null;
 			_loadedUrl = canonical;
@@ -213,11 +236,34 @@ public partial class Editor
 
 	/// <summary>Loads a local video selected through the browser file picker.</summary>
 	[JSInvokable]
-	public Task LocalVideoLoaded(VideoInfo video)
+	public async Task<bool> LocalVideoLoaded(VideoInfo video)
 	{
+		if (_awaitingLocalFile)
+		{
+			if (video.Duration < _range.End)
+			{
+				await BrowserError("Select the original local video. This file is shorter than the saved clip range.").ConfigureAwait(true);
+				return false;
+			}
+			_video = video;
+			_awaitingLocalFile = false;
+			_choosingSource = false;
+			_message = "Local video reconnected. Your captions and clip range are preserved.";
+			await InvokeBrowserAsync("range", _range.Start, _range.End).ConfigureAwait(true);
+			await InvokeAsync(StateHasChanged);
+			return true;
+		}
+		if (_video is not null)
+		{
+			await SaveCurrentSessionAsync(true).ConfigureAwait(true);
+			_sessionId = Guid.NewGuid();
+		}
 		_video = video;
 		_choosingSource = false;
 		_outputReady = false;
+		_frameMarkersReady = false;
+		_frameMarkerStatus = "Reading source frame times…";
+		_previewFailure = null;
 		_inClip = true;
 		_download = null;
 		_loadedUrl = string.Empty;
@@ -229,7 +275,8 @@ public partial class Editor
 		_playhead = 0;
 		_message = "Local video loaded. Add captions and generate a GIF on your device.";
 		_error = false;
-		return InvokeAsync(StateHasChanged);
+		await InvokeAsync(StateHasChanged);
+		return true;
 	}
 
 	/// <summary>Shows an error from a browser file or media operation.</summary>
@@ -311,8 +358,9 @@ public partial class Editor
 	private async Task NormaliseRangeAsync(bool startMoved)
 	{
 		var maximum = _video?.Duration ?? 30;
-		_range.Start = double.IsFinite(_range.Start) ? Math.Clamp(_range.Start, 0, Math.Max(0, maximum - 0.1)) : 0;
-		_range.End = double.IsFinite(_range.End) ? Math.Clamp(_range.End, _range.Start + 0.1, maximum) : maximum;
+		var minimum = Math.Min(_minimumClipDuration, maximum);
+		_range.Start = double.IsFinite(_range.Start) ? Math.Clamp(_range.Start, 0, Math.Max(0, maximum - minimum)) : 0;
+		_range.End = double.IsFinite(_range.End) ? Math.Clamp(_range.End, Math.Min(maximum, _range.Start + minimum), maximum) : maximum;
 		if (Duration > 30)
 		{
 			if (startMoved)
@@ -367,6 +415,70 @@ public partial class Editor
 		return InvokeAsync(StateHasChanged);
 	}
 
+	/// <summary>Enables inclusive frame marks after source timestamps have been read.</summary>
+	[JSInvokable]
+	public Task SourceFramesReady(SourceFrameMetadata metadata)
+	{
+		if (_video is null || _video.Id != metadata.VideoId || !ValidFrameMetadata(metadata))
+		{
+			return Task.CompletedTask;
+		}
+		_video = _video with { Duration = Math.Max(_video.Duration, metadata.Duration), FrameRate = metadata.FrameRate };
+		_minimumClipDuration = Math.Min(metadata.MinimumFrameDuration, _video.Duration);
+		_frameMarkersReady = true;
+		_frameMarkerStatus = "In and out marks include the selected frame. Shortcuts: I / O when the editor has focus.";
+		return InvokeAsync(StateHasChanged);
+	}
+
+	private static bool ValidFrameMetadata(SourceFrameMetadata metadata) => double.IsFinite(metadata.Duration) && metadata.Duration > 0 && double.IsFinite(metadata.FrameRate) && metadata.FrameRate > 0 && double.IsFinite(metadata.MinimumFrameDuration) && metadata.MinimumFrameDuration > 0;
+
+	/// <summary>Reports source-frame discovery errors without disabling range editing.</summary>
+	[JSInvokable]
+	public Task SourceFramesFailed(string message)
+	{
+		_frameMarkerStatus = DisplayMessage(message);
+		return InvokeAsync(StateHasChanged);
+	}
+
+	/// <summary>Places the in mark at the displayed source frame without pausing playback.</summary>
+	[JSInvokable]
+	public Task MarkClipIn() => SetFrameMarkAsync(true);
+
+	/// <summary>Places the out mark after the displayed source frame so that frame is included.</summary>
+	[JSInvokable]
+	public Task MarkClipOut() => SetFrameMarkAsync(false);
+
+	private async Task SetFrameMarkAsync(bool markIn)
+	{
+		if (_busy || !_frameMarkersReady || _module is null || _video is null)
+		{
+			return;
+		}
+		try
+		{
+			var frame = await _module.InvokeAsync<SourceFrame>("currentFrame").ConfigureAwait(true);
+			var current = new ClipInterval(_range.Start, _range.End);
+			var interval = markIn ? ClipMarks.SetIn(current, frame, _video.Duration) : ClipMarks.SetOut(current, frame, _video.Duration);
+			_range = new NumericRange(interval.Start, interval.End);
+			_previousStart = interval.Start;
+			await InvokeBrowserAsync("markRange", interval.Start, interval.End).ConfigureAwait(true);
+			_error = false;
+			_message = $"{(markIn ? "In" : "Out")} set to frame at {frame.Start.ToString("0.###", CultureInfo.InvariantCulture)}s, inclusive.";
+		}
+		catch (Exception exception) when (exception is JSException or ArgumentException)
+		{
+			await BrowserError(exception.Message).ConfigureAwait(true);
+		}
+	}
+
+	/// <summary>Reports a preview failure without disabling clip editing.</summary>
+	[JSInvokable]
+	public Task OutputPreviewFailed(string message)
+	{
+		_previewFailure = DisplayMessage(message);
+		return InvokeAsync(StateHasChanged);
+	}
+
 	private async Task ChangeVideoAsync()
 	{
 		_choosingSource = true;
@@ -383,14 +495,28 @@ public partial class Editor
 		}
 		await WorkAsync("Rendering your clip. Larger clips can take a few minutes…", async token =>
 		{
-			var request = new MemeRequest { VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Format = OutputFormat, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
+			_download = null;
+			_renderPercent = null;
+			_renderStage = "Preparing export";
+			var request = new MemeRequest { VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
 			request.Validate();
 			var result = await InvokeExportAsync(request, token).ConfigureAwait(true);
 			_download = result.Url;
 			_downloadFormat = OutputFormat;
-			_downloadSize = (result.Size / 1_000_000.0).ToString("0.00", CultureInfo.InvariantCulture) + " MB";
+			_downloadPreviewError = false;
+			var target = request.MaxSizeMegabytes > 0 ? $" · target ≤ {request.MaxSizeMegabytes.ToString("0.##", CultureInfo.InvariantCulture)} MB" : " · unlimited size";
+			_downloadSize = FormattableString.Invariant($"{result.Size / 1_000_000.0:0.00} MB · {result.Width}px · {result.FramesPerSecond}fps{target}");
 			_message = $"Your {OutputFormat.ToString().ToUpperInvariant()} is ready. Save it below.";
 		}).ConfigureAwait(true);
+	}
+
+	/// <summary>Receives measured encoding progress from the media worker.</summary>
+	[JSInvokable]
+	public Task RenderProgress(double? percent, string stage)
+	{
+		_renderPercent = percent.HasValue && double.IsFinite(percent.Value) ? Math.Clamp(percent.Value, 0, 100) : null;
+		_renderStage = stage;
+		return InvokeAsync(StateHasChanged);
 	}
 
 	private async Task WorkAsync(string activity, Func<CancellationToken, Task> action)
@@ -402,6 +528,8 @@ public partial class Editor
 		_busy = true;
 		_error = false;
 		_message = string.Empty;
+		_renderStage = string.Empty;
+		_renderPercent = null;
 		_activity = activity;
 		using var cancellation = new CancellationTokenSource();
 		_cancellation = cancellation;
@@ -456,11 +584,11 @@ public partial class Editor
 		}
 	}
 
-	private async Task<DownloadResult> InvokeExportAsync(MemeRequest request, CancellationToken token)
+	private async Task<MediaDownload> InvokeExportAsync(MemeRequest request, CancellationToken token)
 	{
 		try
 		{
-			return await _module!.InvokeAsync<DownloadResult>("exportMedia", token, request, _video, AssSubtitles.Create(request.Captions, request.Width, Math.Max(1, (int)Math.Round((double)request.Width * _video!.Height / _video.Width)))).ConfigureAwait(true);
+			return await _module!.InvokeAsync<MediaDownload>("exportMedia", token, request, _video, AssSubtitles.Create(request.Captions, request.Width, Math.Max(1, (int)Math.Round((double)request.Width * _video!.Height / _video.Width)))).ConfigureAwait(true);
 		}
 		catch (JSException exception)
 		{
@@ -492,12 +620,15 @@ public partial class Editor
 	}
 
 	private static string Time(double seconds) => seconds.ToString("0.00", CultureInfo.InvariantCulture);
+	private static string FormatName(MemeOutputFormat format) => format switch { MemeOutputFormat.Jxl => "JPEG XL", MemeOutputFormat.WebP => "WebP", _ => format.ToString().ToUpperInvariant() };
 
 	private static string DisplayMessage(string message) => message.Split('\n', 2)[0].Trim();
 
 	/// <summary>Releases the player, observers and browser download URL.</summary>
 	public async ValueTask DisposeAsync()
 	{
+		_disposed = true;
+		await _saveQueue.ConfigureAwait(true);
 		_cancellation?.Cancel();
 		if (_module is not null)
 		{
@@ -507,5 +638,4 @@ public partial class Editor
 		_reference?.Dispose();
 	}
 
-	private sealed record DownloadResult(string Url, long Size);
 }

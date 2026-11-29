@@ -2,6 +2,16 @@ import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { zipSync } from "fflate";
 
+const jxl = "PanoramicData.Memes/wwwroot/vendor/jxl";
+await mkdir(jxl, { recursive: true });
+for (const name of [
+	"encoder.js",
+	"encoder.wasm",
+	"libjxl-commit.txt",
+	"licenses",
+])
+	await cp(`temp/jxl-codec/${name}`, `${jxl}/${name}`, { recursive: true });
+
 const vendor = "PanoramicData.Memes/wwwroot/vendor/ffmpeg";
 await mkdir(vendor, { recursive: true });
 await cp("node_modules/@ffmpeg/ffmpeg/dist/esm", `${vendor}/wrapper`, {

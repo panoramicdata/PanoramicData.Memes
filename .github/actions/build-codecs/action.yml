@@ -1,0 +1,21 @@
+name: Build browser codecs
+description: Restore or build the pinned single-thread JPEG XL codec
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v5
+      id: codec-cache
+      with:
+        path: temp/jxl-codec
+        key: jxl-wasm-${{ hashFiles('codecs/jxl/**') }}
+    - name: Build JPEG XL WebAssembly
+      if: steps.codec-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        docker build --tag memes-jxl-codec codecs/jxl
+        container=$(docker create memes-jxl-codec)
+        mkdir -p temp/jxl-codec
+        docker cp "$container:/codec/out/." temp/jxl-codec/
+        docker rm "$container"
+    - shell: bash
+      run: node scripts/test-jxl-codec.mjs

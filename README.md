@@ -8,20 +8,30 @@
 
 An open source meme editor at **https://memes.panoramicdata.com**, hosted on GitHub Pages. Built with .NET 11, Blazor WebAssembly and PanoramicData.Blazor. Video processing runs on your device, with no application server or account.
 
-## Make a GIF or MP4
+## Make an animated clip
 
 1. Paste a YouTube URL with the optional [YouTube Companion extension](extension/README.md) installed, or open a local video without the extension.
-2. Choose up to 30 seconds using the existing PanoramicData.Blazor `PDRange` control or exact start/end fields.
+2. Choose up to 30 seconds using the existing PanoramicData.Blazor `PDRange` control or exact start/end fields. While paused or playing, use **Set in here (I)** and **Set out here (O)** to include the current source frame. Keyboard shortcuts work outside text fields, with focus in the editor rather than the embedded YouTube player.
 3. Add captions in the table to the right, or import an available creator/automatic YouTube caption track. Edit text, font size and clip-relative timing. Captions default to bottom-centred uppercase text with a 3-pixel black outline. Select individual rows, multiple checkboxes or all captions to apply position, font size, casing, outline thickness and shadow offset, blur and opacity. Save appearance defaults in this browser for new and imported captions. Position guides appear only in the preview.
-4. Set output width and frame rate, choose GIF or MP4, then generate and download the clip. MP4 keeps available source audio. Source proportions are preserved and no watermark is added.
+4. Set output width and frame rate, choose GIF, MP4, animated WebP, animated PNG or animated JPEG XL, then generate and download the clip. MP4 keeps available source audio. Source proportions are preserved and no watermark is added.
 
-There is no caption count limit or application GIF byte limit. A size target of **0 means unlimited**. Set a positive MB target to progressively reduce width and frame rate until the GIF fits, or receive an explicit error if it cannot. Browser memory and WebAssembly runtime limits still apply.
+There is no caption count limit or application GIF byte limit. A size target of **0 means unlimited**. Set a positive MB target to progressively reduce width and frame rate until the output fits, or receive an explicit error if it cannot. Browser memory and WebAssembly runtime limits still apply.
 
 The encoder's WebAssembly core is about 32 MB and loads when first needed. Source videos are downloaded in full before clipping. Some YouTube videos expose only formats requiring additional playback negotiation; the companion reports an error for those. The downloadable source can be lower resolution than YouTube's highest player quality. Use videos you own or have permission to process.
 
 ## Develop
 
-Install .NET SDK 11.0.100, Node.js 22 or later, and a browser. No database, yt-dlp installation or media backend is needed.
+Install .NET SDK 11.0.100, Node.js 22 or later, Docker and a browser. Build the pinned JPEG XL codec once before the browser bundle (CI restores it from cache):
+
+```shell
+docker build --tag memes-jxl-codec codecs/jxl
+docker create --name memes-jxl-extract memes-jxl-codec
+mkdir -p temp/jxl-codec
+docker cp memes-jxl-extract:/codec/out/. temp/jxl-codec/
+docker rm memes-jxl-extract
+node scripts/test-jxl-codec.mjs
+```
+ No database, yt-dlp installation or media backend is needed.
 
 ```shell
 npm ci
@@ -44,4 +54,6 @@ Central Package Management, Nerdbank.GitVersioning, warnings as errors, Codacy p
 
 The source and captioned output preview appear one above the other. Scrubbing the source scrubs the output; outside the selected interval the output is black. The preview is a synchronised video with live caption overlays; the final GIF or MP4 is encoded when you select Generate. Use Change video to return to setup without losing the current edit until another source is loaded.
 
-Edits, source videos and generated output stay in the browser session. Saved caption appearance defaults persist in browser storage. Closing the page discards them. Loading a new video clears captions. Changing clip timing preserves caption times, so adjust any captions outside the new clip before exporting. Simultaneous captions share their chosen anchor.
+Every editing session autosaves in this browser using IndexedDB. Reloading restores the active session; **Previous sessions** lets you resume older work. **Export JSON** and **Import JSON** transfer clip bounds, captions, appearance and output settings between browsers. JSON files contain no video bytes or credentials. Local-video sessions ask you to reselect the original file; YouTube sessions retrieve the source again. Generated downloads are recreated on demand. Browser storage can be cleared or evicted, so export JSON for a portable backup. Loading another video creates a separate session. Changing clip timing preserves caption times, so adjust any captions outside the new clip before exporting. Simultaneous captions share their chosen anchor.
+
+Rendering shows measured progress and each size-fitting attempt. The result reports actual output width, frame rate and bytes. JPEG XL is animated and loops indefinitely; quality 100 uses lossless coding. Browser preview support varies, so a downloadable JPEG XL can be valid even when the browser cannot display it.

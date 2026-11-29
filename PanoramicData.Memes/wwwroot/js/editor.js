@@ -1,6 +1,14 @@
 import { companion } from "./companion.js";
 import { syncPreview } from "./preview.js";
+import { frameAt } from "./frames.js";
 export { checkCompanion } from "./companion.js";
+export {
+	saveSession,
+	getSession,
+	getActiveSession,
+	listSessions,
+	downloadProject,
+} from "./storage.js";
 
 export function getCaptionDefaults() {
 	return localStorage.getItem("panoramic-memes-caption-defaults");
@@ -15,6 +23,7 @@ import {
 	disposeEncoding,
 	localSource,
 	previewSource,
+	probeSource,
 } from "./encoder.js";
 let player;
 let timer;
@@ -31,16 +40,58 @@ let localUrl;
 let fileChangeHandler;
 let outputVideo;
 let previewUrl;
+let sourceGeneration = 0;
+let sourceFrames;
+let keyHandler;
 
 export function initialise(dotnet) {
 	reference = dotnet;
 	outputVideo = document.getElementById("output-player");
+	installMarkShortcuts();
+	installFilePicker();
+	observeRanges();
+}
+
+function installMarkShortcuts() {
+	keyHandler = (event) => {
+		if (event.ctrlKey || event.altKey || event.metaKey || event.repeat)
+			return;
+		if (event.target.closest?.("input,textarea,select,[contenteditable]"))
+			return;
+		const operation = { i: "MarkClipIn", o: "MarkClipOut" }[
+			event.key.toLowerCase()
+		];
+		if (!operation) return;
+		event.preventDefault();
+		reference
+			?.invokeMethodAsync(operation)
+			.catch(() => clearInterval(timer));
+	};
+	document.addEventListener("keydown", keyHandler);
+}
+
+function installFilePicker() {
 	fileChangeHandler = (event) => {
+		if (event.target.id === "project-import" && event.target.files?.[0]) {
+			event.target.files[0]
+				.text()
+				.then((json) => {
+					event.target.value = "";
+					return reference.invokeMethodAsync("ImportProject", json);
+				})
+				.catch((error) =>
+					reference.invokeMethodAsync("BrowserError", error.message),
+				);
+			return;
+		}
 		openLocalFile(event).catch((error) =>
 			reference.invokeMethodAsync("BrowserError", error.message),
 		);
 	};
 	document.addEventListener("change", fileChangeHandler);
+}
+
+function observeRanges() {
 	resizeObserver = new ResizeObserver((entries) => {
 		for (const entry of entries) {
 			const kind = entry.target.id === "clip-range" ? "clip" : "caption";
@@ -70,6 +121,9 @@ export function initialise(dotnet) {
 
 async function openLocalFile(event) {
 	if (event.target.id !== "local-video" || !event.target.files?.[0]) return;
+	const generation = ++sourceGeneration;
+	sourceFrames = undefined;
+	cancelEncoding();
 	const file = event.target.files[0];
 	clearInterval(timer);
 	player?.destroy();
@@ -87,23 +141,16 @@ async function openLocalFile(event) {
 		localVideo.onerror = () =>
 			reject(new Error("This browser cannot open that video."));
 	});
-	if (
-		!Number.isFinite(localVideo.duration) ||
-		localVideo.duration <= 0 ||
-		!localVideo.videoWidth
-	)
+	if (!validLocalVideo(localVideo))
 		throw new Error(
 			"Choose a recorded video with readable dimensions and duration.",
 		);
 	const id = crypto.randomUUID();
-	localSource(file, id);
+	if (generation !== sourceGeneration) return;
 	rangeStart = 0;
 	rangeEnd = Math.min(5, localVideo.duration);
 	looping = false;
-	rangeStart = 0;
-	rangeEnd = Math.min(5, localVideo.duration);
-	looping = false;
-	await reference.invokeMethodAsync("LocalVideoLoaded", {
+	const accepted = await reference.invokeMethodAsync("LocalVideoLoaded", {
 		id,
 		title: file.name,
 		duration: localVideo.duration,
@@ -111,8 +158,19 @@ async function openLocalFile(event) {
 		height: localVideo.videoHeight,
 		tracks: [],
 	});
+	if (!accepted) return;
+	localSource(file, id);
 	await reference.invokeMethodAsync("OutputPreviewReady");
+	readSourceFrames({ id }, generation);
 	timer = setInterval(tick, 100);
+}
+
+function validLocalVideo(video) {
+	return (
+		Number.isFinite(video.duration) &&
+		video.duration > 0 &&
+		video.videoWidth > 0
+	);
 }
 
 function youtubeApi() {
@@ -131,6 +189,9 @@ function youtubeApi() {
 }
 
 export async function load(video, dotnet, start, end) {
+	const generation = ++sourceGeneration;
+	sourceFrames = undefined;
+	cancelEncoding();
 	if (localVideo) {
 		localVideo.pause();
 		localVideo.hidden = true;
@@ -153,6 +214,9 @@ export async function load(video, dotnet, start, end) {
 		playerVars: { playsinline: 1, rel: 0, origin: location.origin },
 		events: {
 			onReady: () => {
+				if (generation !== sourceGeneration) return;
+				player.seekTo(start, true);
+				player.pauseVideo();
 				timer = setInterval(tick, 100);
 			},
 			onStateChange: (event) => {
@@ -161,10 +225,63 @@ export async function load(video, dotnet, start, end) {
 			},
 		},
 	});
-	if (previewUrl) URL.revokeObjectURL(previewUrl);
-	previewUrl = await previewSource(video);
-	outputVideo.src = previewUrl;
-	await reference.invokeMethodAsync("OutputPreviewReady");
+	prepareOutput(video, generation);
+}
+
+function prepareOutput(video, generation) {
+	previewSource(video)
+		.then(async (url) => {
+			if (generation !== sourceGeneration) {
+				URL.revokeObjectURL(url);
+				return;
+			}
+			if (previewUrl) URL.revokeObjectURL(previewUrl);
+			previewUrl = url;
+			outputVideo.src = url;
+			await reference.invokeMethodAsync("OutputPreviewReady");
+			readSourceFrames(video, generation);
+		})
+		.catch((error) => {
+			if (generation === sourceGeneration) {
+				reference
+					?.invokeMethodAsync("OutputPreviewFailed", error.message)
+					.catch(() => clearInterval(timer));
+			}
+		});
+}
+
+function readSourceFrames(video, generation) {
+	probeSource(video)
+		.then((result) => {
+			if (generation !== sourceGeneration) return;
+			sourceFrames = result.frames;
+			return reference.invokeMethodAsync("SourceFramesReady", {
+				videoId: video.id,
+				duration: result.duration,
+				frameRate: result.frameRate,
+				minimumFrameDuration: result.minimumFrameDuration,
+			});
+		})
+		.catch((error) => {
+			if (generation === sourceGeneration)
+				reference
+					?.invokeMethodAsync("SourceFramesFailed", error.message)
+					.catch(() => clearInterval(timer));
+		});
+}
+
+export function currentFrame() {
+	const seconds = localVideo
+		? localVideo.currentTime
+		: player?.getCurrentTime?.();
+	return frameAt(sourceFrames, seconds);
+}
+
+export function markRange(start, end) {
+	rangeStart = start;
+	rangeEnd = end;
+	looping = false;
+	tick();
 }
 
 function tick() {
@@ -199,6 +316,27 @@ export function pauseSource() {
 	localVideo?.pause();
 	player?.pauseVideo?.();
 	outputVideo?.pause();
+}
+
+export function resetSource() {
+	sourceFrames = undefined;
+	sourceGeneration++;
+	pauseSource();
+	disposeEncoding();
+	player?.destroy();
+	player = undefined;
+	localVideo?.removeAttribute("src");
+	localVideo = undefined;
+	outputVideo?.removeAttribute("src");
+	for (const url of [localUrl, previewUrl, downloadUrl]) {
+		if (url) URL.revokeObjectURL(url);
+	}
+	localUrl = undefined;
+	previewUrl = undefined;
+	downloadUrl = undefined;
+	clearInterval(timer);
+	const picker = document.getElementById("local-video");
+	if (picker) picker.value = "";
 }
 
 export function seek(seconds) {
@@ -237,11 +375,26 @@ export function getCaptions(request) {
 }
 
 export async function exportMedia(request, video, subtitles) {
-	const blob = await renderMedia(request, video, subtitles);
+	let lastKey;
+	const report = (percent, stage) => {
+		const key = `${stage}:${percent === null ? "pending" : Math.floor(percent)}`;
+		if (key === lastKey) return;
+		lastKey = key;
+		reference
+			?.invokeMethodAsync("RenderProgress", percent, stage)
+			.catch(() => cancelEncoding());
+	};
+	const result = await renderMedia(request, video, subtitles, report);
+	report(100, "Finalising download");
 	if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-	downloadUrl = URL.createObjectURL(blob);
-	const result = { url: downloadUrl, size: blob.size };
-	return result;
+	downloadUrl = URL.createObjectURL(result.blob);
+	return {
+		url: downloadUrl,
+		size: result.blob.size,
+		width: result.width,
+		framesPerSecond: result.framesPerSecond,
+		attempts: result.attempts,
+	};
 }
 
 export function cancel() {
@@ -249,8 +402,10 @@ export function cancel() {
 }
 
 export function dispose() {
+	sourceGeneration++;
 	disposeEncoding();
 	document.removeEventListener("change", fileChangeHandler);
+	document.removeEventListener("keydown", keyHandler);
 	localVideo?.pause();
 	outputVideo?.pause();
 	outputVideo?.removeAttribute("src");

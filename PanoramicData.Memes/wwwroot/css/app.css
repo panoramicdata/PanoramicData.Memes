@@ -168,8 +168,6 @@ main {
 	gap: 16px;
 }
 
-
-
 .preview-stage.output-stage {
 	background: #000;
 }
@@ -181,8 +179,6 @@ main {
 	height: 100%;
 	object-fit: contain;
 }
-
-
 
 .preview-loading {
 	position: absolute;
@@ -389,8 +385,6 @@ h2 {
 	gap: 8px;
 	margin: 16px 0;
 }
-
-
 
 .caption-checkbox {
 	margin-right: 8px;
@@ -974,7 +968,7 @@ footer {
 	}
 
 	.result img,
-.result video {
+	.result video {
 		max-width: 100%;
 	}
 }
@@ -984,6 +978,12 @@ footer {
 	border-radius: 12px;
 	padding: 24px;
 	margin-bottom: 24px;
+}
+
+.companion-ready {
+	color: #70df83;
+	margin-left: 8px;
+	font-weight: 700;
 }
 
 .companion-setup h2 {
@@ -1004,7 +1004,63 @@ footer {
 
 .preview-half h3 {
 	font-size: 0.85rem;
-	margin: 0 0 8px;
+	margin: 0 16px 8px;
+}
+
+.render-progress progress {
+	width: 100%;
+	accent-color: var(--accent);
+}
+
+.session-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 20px;
+}
+
+.frame-marks {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin: 0 20px 16px;
+}
+
+.project-import input {
+	display: block;
+	max-width: 220px;
+}
+
+.session-history {
+	padding: 20px;
+	margin-bottom: 20px;
+}
+
+.session-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-top: 12px;
+}
+
+.session-row small {
+	display: block;
+	color: var(--muted);
+}
+
+.output-options select {
+	display: block;
+	margin-top: 8px;
+	min-width: 110px;
+}
+
+.editing-toolbar span,
+.session-row span {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 .outside-clip .output-player,
