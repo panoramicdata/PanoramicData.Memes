@@ -73,6 +73,15 @@ export async function companion(operation, details) {
 	return send(operation, details, 600000);
 }
 
+export async function checkCompanion() {
+	try {
+		const result = await send("hello", {}, 1500);
+		return typeof result?.version === "string";
+	} catch {
+		return false;
+	}
+}
+
 export function cancelCompanion() {
 	for (const [id, job] of pending) {
 		clearTimeout(job.timeout);

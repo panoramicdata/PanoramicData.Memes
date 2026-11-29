@@ -917,3 +917,25 @@ footer {
 		max-width: 100%;
 	}
 }
+.companion-setup {
+	border: 1px solid #343c2c;
+	border-radius: 12px;
+	padding: 24px;
+	margin-bottom: 24px;
+}
+
+.companion-setup h2 {
+	font-size: 1.1rem;
+}
+
+.companion-setup li {
+	margin: 8px 0;
+}
+
+.companion-check {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin: 16px 0;
+}

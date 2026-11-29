@@ -9,6 +9,19 @@ namespace PanoramicData.Memes.Test;
 
 public sealed class EditorComponentTests
 {
+	[Theory]
+	[InlineData(true, "Companion detected.")]
+	[InlineData(false, "Companion not detected.")]
+	public void InstallationCheckShowsWhetherOurCompanionResponded(bool installed, string expected)
+	{
+		using var context = Context(false, installed);
+		var editor = context.Render<Editor>();
+		editor.WaitForAssertion(() => editor.Find(".companion-status").TextContent.Should().StartWith(expected));
+		editor.FindAll(".companion-setup ol li").Should().HaveCount(4);
+		editor.Find(".companion-check button").Click();
+		editor.WaitForAssertion(() => editor.Find(".companion-status").TextContent.Should().StartWith(expected));
+	}
+
 	[Fact]
 	public async Task BrowserErrorsShowTheMessageWithoutTheJavaScriptStack()
 	{
@@ -95,12 +108,13 @@ public sealed class EditorComponentTests
 		return editor;
 	}
 
-	private static BunitContext Context(bool captioned)
+	private static BunitContext Context(bool captioned, bool installed = false)
 	{
 		var context = new BunitContext();
 		context.JSInterop.Mode = JSRuntimeMode.Loose;
 		var module = context.JSInterop.SetupModule(_ => true);
 		module.Mode = JSRuntimeMode.Loose;
+		module.Setup<bool>("checkCompanion", _ => true).SetResult(installed);
 		module.Setup<VideoInfo>("getVideoInfo", _ => true).SetResult(new VideoInfo("WboggjN_G-4", "Video fixture", 101, 480, 272, captioned ? [new CaptionTrack("en", "English", true)] : []));
 		module.Setup<string>("getCaptions", _ => true).SetResult("{\"events\":[{\"tStartMs\":0,\"dDurationMs\":2000,\"segs\":[{\"utf8\":\"Imported words\"}]}]}");
 		context.Services.AddPanoramicDataBlazor();

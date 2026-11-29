@@ -7,7 +7,18 @@
 </header>
 <main>
 	<div class="intro"><div><div class="eyebrow">A LITTLE MOMENT. A GREAT MEME.</div><h1>Make it a GIF.</h1><p>Find your moment, add your words, send it round.</p></div><span class="intro-note">Your video. Your captions.<br />No watermark. No size cap.</span></div>
-	<p class="help">YouTube import needs our optional companion. <a href="downloads/youtube-companion.zip" download>Download the companion ZIP</a>, extract it, then use <strong>Load unpacked</strong> in Chrome or Edge's Extensions page with Developer mode enabled. Reload this page after installing. Our companion is not in the Chrome Web Store. <a href="https://github.com/panoramicdata/PanoramicData.Memes/blob/main/extension/README.md" target="_blank" rel="noopener noreferrer">Installation help ↗</a>. GIF rendering stays on your device.</p>
+	<section class="companion-setup" aria-labelledby="companion-heading">
+		<h2 id="companion-heading">Set up YouTube import</h2>
+		<p>Install our optional companion in Chrome or Edge. Our companion is not in the Chrome Web Store; other extensions with the same name will not connect.</p>
+		<ol>
+			<li><a href="downloads/youtube-companion.zip" download>Download the companion ZIP</a> and extract it to a folder you will keep.</li>
+			<li>Open <code>chrome://extensions</code> in Chrome or <code>edge://extensions</code> in Edge, then enable <strong>Developer mode</strong>.</li>
+			<li>Choose <strong>Load unpacked</strong> and select the extracted folder containing <code>manifest.json</code>.</li>
+			<li>Reload this page, then select <strong>Check installation</strong> below.</li>
+		</ol>
+		<div class="companion-check"><PDButton CssClass="subtle" IsEnabled="@(_module is not null && !_checkingCompanion)" Click="CheckCompanionAsync">Check installation</PDButton><span role="status" class="companion-status">@(_checkingCompanion || _companionInstalled is null ? "Checking companion…" : _companionInstalled.Value ? "Companion detected. YouTube import is ready." : "Companion not detected. Follow the steps above, then reload this page.")</span></div>
+		<p class="help">Local video files work without the companion. GIF rendering stays on your device. <a href="https://github.com/panoramicdata/PanoramicData.Memes/blob/main/extension/README.md" target="_blank" rel="noopener noreferrer">More installation help ↗</a></p>
+	</section>
 	<section class="source-bar" aria-label="Video source">
 		<label for="video-url">YouTube URL</label>
 		<div class="source-input"><span class="primary-arrow" aria-hidden="true">↗</span><input id="video-url" type="url" @bind="Url" placeholder="https://www.youtube.com/watch?v=…" disabled="@_busy" /><PDButton CssClass="primary" IsEnabled="@(!_busy)" Click="LoadAsync">Load video <span class="primary-arrow" aria-hidden="true">→</span></PDButton></div>

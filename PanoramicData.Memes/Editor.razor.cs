@@ -25,6 +25,8 @@ public partial class Editor
 	private double MaxSizeMegabytes { get => _maxSize; set => _maxSize = value; }
 	private bool ShowGuides { get; set; } = true;
 	private bool _busy;
+	private bool _checkingCompanion;
+	private bool? _companionInstalled;
 	private bool _error;
 	private string _message = string.Empty;
 	private string _activity = string.Empty;
@@ -47,6 +49,8 @@ public partial class Editor
 				_module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/editor.js").ConfigureAwait(true);
 				_reference = DotNetObjectReference.Create(this);
 				await InvokeBrowserAsync("initialise", _reference).ConfigureAwait(true);
+				await CheckCompanionAsync().ConfigureAwait(true);
+				StateHasChanged();
 			}
 			catch (JSException exception)
 			{
@@ -54,6 +58,23 @@ public partial class Editor
 				_error = true;
 				StateHasChanged();
 			}
+		}
+	}
+
+	private async Task CheckCompanionAsync()
+	{
+		_checkingCompanion = true;
+		try
+		{
+			_companionInstalled = _module is not null && await _module.InvokeAsync<bool>("checkCompanion").ConfigureAwait(true);
+		}
+		catch (JSException)
+		{
+			_companionInstalled = false;
+		}
+		finally
+		{
+			_checkingCompanion = false;
 		}
 	}
 

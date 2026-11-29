@@ -1,4 +1,5 @@
 import { companion } from "./companion.js";
+export { checkCompanion } from "./companion.js";
 import {
 	renderGif,
 	cancelEncoding,

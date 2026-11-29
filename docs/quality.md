@@ -9,8 +9,8 @@ This is a non-packable web application. CI-08's NuGet Trusted Publishing workflo
 ## Verification on 28 November 2026
 
 - Build and Codacy parity: zero warnings and errors.
-- 29 C# validation and component tests pass, with none skipped.
-- 9 JavaScript/WebAssembly tests pass, including a real single-thread FFmpeg WASM conversion, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
+- 32 C# validation and component tests pass, with none skipped.
+- 10 JavaScript/WebAssembly tests pass, including a real single-thread FFmpeg WASM conversion, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
 - The Microsoft collector uses the organisation's shared exclusions in coverage.config, including compiler-generated code and async state machines. Live retrieval and encoding checks are separate from that figure.
 - The exact extension retrieval configuration downloaded both public example videos with credentials omitted and player-script retrieval disabled: WboggjN_G-4, 2,703,954 bytes, 480 by 272, no captions; 3TNpOD6bov8, 17,682,876 bytes, 640 by 360, one English automatic track.
 - The captioned video's JSON3 subtitle file was retrieved successfully. The same WebAssembly core encoded its selected captions into a 5-second 320-by-180 GIF, 902,233 bytes.
