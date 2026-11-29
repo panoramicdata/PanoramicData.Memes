@@ -3,6 +3,8 @@ import { outputFormat } from "./formats.js";
 import { encodeJxl, cancelJxl } from "./jxl.js";
 import { parseFrameProbe } from "./frames.js";
 
+function ignoreProgress() {}
+
 let engine;
 let engineReady;
 let engineEpoch = 0;
@@ -137,7 +139,7 @@ export async function renderMedia(
 	request,
 	video,
 	subtitles,
-	report = () => {},
+	report = ignoreProgress,
 ) {
 	report(null, "Loading encoder");
 	const ffmpeg = await encoder();
@@ -149,7 +151,7 @@ export async function renderWithEngine(
 	request,
 	video,
 	subtitles,
-	report = () => {},
+	report = ignoreProgress,
 ) {
 	let stage = "Preparing export";
 	const update = (percent, label) => {
@@ -205,13 +207,15 @@ async function fitMedia(ffmpeg, request, video, report) {
 		if (
 			request.maxSizeMegabytes <= 0 ||
 			data.byteLength <= request.maxSizeMegabytes * 1000000
-		)
-			return {
+		) {
+			const result = {
 				blob: new Blob([data], { type: output.type }),
 				width,
 				framesPerSecond: fps,
 				attempts,
 			};
+			return result;
+		}
 		if (width <= 64 && fps <= 1)
 			throw new Error(
 				"This size target is too small. Increase it or shorten the clip.",

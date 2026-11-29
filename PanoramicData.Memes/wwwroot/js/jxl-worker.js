@@ -1,7 +1,9 @@
 let codec;
 let animation;
 
-self.onmessage = async ({ data }) => {
+self.onmessage = handleMessage;
+
+async function handleMessage({ data }) {
 	try {
 		const result = await receive(data);
 		if (result instanceof Uint8Array)
@@ -10,14 +12,12 @@ self.onmessage = async ({ data }) => {
 	} catch (error) {
 		self.postMessage({ id: data.id, error: error.message });
 	}
-};
+}
 
 async function receive(message) {
 	if (message.operation === "init") {
-		const { default: createCodec } = await import(
-			"../vendor/jxl/encoder.js"
-		);
-		codec = await createCodec({
+		const module = await import("../vendor/jxl/encoder.js");
+		codec = await module.default({
 			locateFile: (name) =>
 				new URL(`../vendor/jxl/${name}`, import.meta.url).href,
 		});

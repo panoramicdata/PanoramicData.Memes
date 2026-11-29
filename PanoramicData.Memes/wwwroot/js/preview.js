@@ -19,7 +19,7 @@ export function syncPreview(video, seconds, start, end, playing) {
 }
 
 function alignOutput(video, seconds, playing) {
-	const tolerance = playing ? 0.12 : 0.000001;
+	const tolerance = playing ? 0.12 : 1 / 1000000;
 	if (Math.abs(video.currentTime - seconds) > tolerance)
 		video.currentTime = seconds;
 	if (playing && video.paused) video.play().catch(() => video.pause());

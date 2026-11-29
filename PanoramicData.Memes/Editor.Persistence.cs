@@ -200,5 +200,18 @@ public partial class Editor
 		}
 		await InvokeAsync(StateHasChanged);
 	}
+	/// <summary>Releases the player, observers and browser download URL.</summary>
+	public async ValueTask DisposeAsync()
+	{
+		_disposed = true;
+		await _saveQueue.ConfigureAwait(true);
+		_cancellation?.Cancel();
+		if (_module is not null)
+		{
+			await InvokeBrowserAsync("dispose").ConfigureAwait(true);
+			await _module.DisposeAsync().ConfigureAwait(true);
+		}
+		_reference?.Dispose();
+	}
 
 }

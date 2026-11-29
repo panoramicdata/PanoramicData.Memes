@@ -253,7 +253,7 @@ function prepareOutput(video, generation) {
 function readSourceFrames(video, generation) {
 	probeSource(video)
 		.then((result) => {
-			if (generation !== sourceGeneration) return;
+			if (generation !== sourceGeneration) return undefined;
 			sourceFrames = result.frames;
 			return reference.invokeMethodAsync("SourceFramesReady", {
 				videoId: video.id,
@@ -388,13 +388,14 @@ export async function exportMedia(request, video, subtitles) {
 	report(100, "Finalising download");
 	if (downloadUrl) URL.revokeObjectURL(downloadUrl);
 	downloadUrl = URL.createObjectURL(result.blob);
-	return {
+	const metadata = {
 		url: downloadUrl,
 		size: result.blob.size,
 		width: result.width,
 		framesPerSecond: result.framesPerSecond,
 		attempts: result.attempts,
 	};
+	return metadata;
 }
 
 export function cancel() {
