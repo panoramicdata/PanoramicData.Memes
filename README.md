@@ -57,3 +57,11 @@ The source and captioned output preview appear one above the other. Scrubbing th
 Every editing session autosaves in this browser using IndexedDB. Reloading restores the active session; **Previous sessions** lets you resume older work. **Export JSON** and **Import JSON** transfer clip bounds, captions, appearance and output settings between browsers. JSON files contain no video bytes or credentials. Local-video sessions ask you to reselect the original file; YouTube sessions retrieve the source again. Generated downloads are recreated on demand. Browser storage can be cleared or evicted, so export JSON for a portable backup. Loading another video creates a separate session. Changing clip timing preserves caption times, so adjust any captions outside the new clip before exporting. Simultaneous captions share their chosen anchor.
 
 Rendering shows measured progress and each size-fitting attempt. The result reports actual output width, frame rate and bytes. JPEG XL is animated and loops indefinitely; quality 100 uses lossless coding. Browser preview support varies, so a downloadable JPEG XL can be valid even when the browser cannot display it.
+
+## Viewport workspace
+
+The editor fills the viewport. Desktop keeps source/output previews beside the tools; Source and Output modes enlarge either preview, and short screens use a single preview to preserve space for the range. Mobile uses the top Source, Output, Clip, Captions, Style and Export buttons instead of a scrolling page. Caption and session lists are paginated. Project actions are in the Project & sessions menu.
+
+After source frame discovery, the existing PDRange control uses one-based integer source frame numbers, with an inclusive Out frame. Timestamp labels show the source clock alongside each boundary. Click/focus/drag a handle or use I/O to select it; [ and ] select In/Out, then left/right arrows move one source frame (Shift moves ten). Text fields retain their normal keyboard behavior. Frame marks are derived from presentation timestamps, including variable frame rates, rather than approximating frame numbers from average FPS. The 30-second cap always lands on source frame boundaries.
+
+Bootstrap is pinned to the latest stable 5.3.9 release and copied from its npm package during the browser build.

@@ -5,11 +5,12 @@
 	<a class="brand" href="/"><img src="icon.svg" alt="" width="34" height="34" /><span>panoramic<span class="brand-light">memes</span></span></a>
 	<div class="header-links"><span class="pill">OPEN SOURCE</span><a href="https://github.com/panoramicdata/PanoramicData.Memes" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></div>
 </header>
-<main class="@(IsEditing ? "editing" : "")">
-	<div class="session-toolbar"><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="NewSessionAsync">New session</PDButton><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="ShowSessionsAsync">Previous sessions</PDButton><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="ExportProjectAsync">Export JSON</PDButton><label class="project-import">Import JSON<input id="project-import" type="file" accept=".json,application/json" disabled="@(_busy || !_sessionsReady)" /></label><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="SaveSessionNowAsync">Save now</PDButton><span class="help" role="status">@_storageStatus</span></div>
+<main class="workspace mode-@_workspaceMode @(IsEditing ? "editing" : "choosing-source")">
+	<nav class="workspace-modes nav nav-pills" aria-label="Editor modes">@foreach (var mode in new[] { "source", "output", "clip", "captions", "style", "export" }) { <button class="nav-link @(_workspaceMode == mode ? "active" : "") mode-@mode" aria-pressed="@(_workspaceMode == mode)" disabled="@(_video is null && mode != "source")" @onclick="() => SetWorkspaceMode(mode)">@CultureInfo.InvariantCulture.TextInfo.ToTitleCase(mode)</button> }</nav>
+	<details class="project-menu"><summary>Project &amp; sessions</summary><div class="session-toolbar"><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="NewSessionAsync">New session</PDButton><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="ShowSessionsAsync">Previous sessions</PDButton><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="ExportProjectAsync">Export JSON</PDButton><label class="project-import">Import JSON<input id="project-import" type="file" accept=".json,application/json" disabled="@(_busy || !_sessionsReady)" /></label><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="SaveSessionNowAsync">Save now</PDButton><span class="help" role="status">@_storageStatus</span></div></details>
 	@if (_showSessions)
 	{
-		<section class="panel session-history" aria-label="Previous editing sessions"><h2>Previous sessions</h2>@foreach (var session in _sessions) { <div class="session-row"><span>@session.Name <small>@session.UpdatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</small></span><PDButton Click="() => OpenSessionAsync(session.Id)">Resume</PDButton></div> }</section>
+		<section class="panel session-history" aria-label="Previous editing sessions"><h2>Previous sessions</h2><button @onclick="() => _showSessions = false">Close</button>@foreach (var session in _sessions.Skip(_historyPage * _captionPageSize).Take(_captionPageSize)) { <div class="session-row"><span>@session.Name <small>@session.UpdatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</small></span><PDButton Click="() => OpenSessionAsync(session.Id)">Resume</PDButton></div> }<div class="caption-pages"><button disabled="@(_historyPage == 0)" @onclick="() => _historyPage--">Previous</button><span>Sessions</span><button disabled="@((_historyPage + 1) * _captionPageSize >= _sessions.Count)" @onclick="() => _historyPage++">Next</button></div></section>
 	}
 	<div class="source-setup" hidden="@IsEditing">
 	<div class="intro"><div><div class="eyebrow">A LITTLE MOMENT. A GREAT MEME.</div><h1>Make it a GIF.</h1><p>Find your moment, add your words, send it round.</p></div><span class="intro-note">Your video. Your captions.<br />No watermark. No size cap.</span></div>
@@ -19,7 +20,7 @@
 	}
 	else if (_companionInstalled == false)
 	{
-	<section class="companion-setup" aria-labelledby="companion-heading">
+	<details class="installation-help"><summary>Install YouTube companion</summary><section class="companion-setup" aria-labelledby="companion-heading">
 		<h2 id="companion-heading">Set up YouTube import</h2>
 		<p>Install our optional companion in Chrome or Edge. Our companion is not in the Chrome Web Store; other extensions with the same name will not connect.</p>
 		<ol>
@@ -30,7 +31,7 @@
 		</ol>
 		<div class="companion-check"><PDButton CssClass="subtle" IsEnabled="@(_module is not null && !_checkingCompanion)" Click="CheckCompanionAsync">Check installation</PDButton><span role="status" class="companion-status">@(_checkingCompanion || _companionInstalled is null ? "Checking companion…" : _companionInstalled.Value ? "Companion detected. YouTube import is ready." : "Companion not detected. Follow the steps above, then reload this page.")</span></div>
 		<p class="help">Local video files work without the companion. GIF rendering stays on your device. <a href="https://github.com/panoramicdata/PanoramicData.Memes/blob/main/extension/README.md" target="_blank" rel="noopener noreferrer">More installation help ↗</a></p>
-	</section>
+	</section></details>
 	}
 	<section class="source-bar" aria-label="Video source">
 		<label for="video-url">YouTube URL @if (_companionInstalled == true) { <span class="companion-ready" role="img" aria-label="YouTube Companion connected" title="YouTube Companion connected">✓</span> }</label>
@@ -75,12 +76,19 @@
 				</div>
 			</div></div>
 			</div>
-			<div class="playback"><PDButton IsEnabled="@(_video is not null && !_busy)" Click="PreviewAsync">▷ Preview clip</PDButton><span>Source @Time(_sourceTime)s · Clip @(_inClip ? Time(_playhead) : "—") <span class="muted">/ @Time(Duration)</span></span><label class="outline-toggle"><input type="checkbox" @bind="ShowGuides" /> Position guides</label></div>
+			<div class="playback"><PDButton IsEnabled="@(_video is not null && !_busy)" Click="PreviewAsync">▷ Preview clip</PDButton><span>Source @SourceClock(_sourceTime) @if (_timeline is not null) { <span>· frame @_timeline.Find(_sourceTime + 1e-7)</span> } · Clip @(_inClip ? Time(_playhead) : "—") <span class="muted">/ @Time(Duration)</span></span><label class="outline-toggle"><input type="checkbox" @bind="ShowGuides" /> Position guides</label></div>
 			<div class="frame-marks"><PDButton CssClass="mark-in" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipIn">Set in here (I)</PDButton><PDButton CssClass="mark-out" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipOut">Set out here (O)</PDButton><span class="help">@_frameMarkerStatus</span></div>
 			<div class="timeline">
 				<div class="timeline-heading"><span>CLIP RANGE</span><span class="duration-badge">@(DurationLabel)s <span class="muted">/ 30s max</span></span></div>
-				<div class="range-wrap" id="clip-range"><PDRange Range="_range" RangeChanged="ChangeRangeAsync" Min="0" Max="@(_video?.Duration ?? 30)" MinGap="0" Step="0" Width="_rangeWidth" Height="44" IsEnabled="@(_video is not null && !_busy)" /></div>
-				<div class="range-fields"><label>Start <input aria-label="Clip start seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.Start" @bind:after="StartChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label><span class="muted">→</span><label>End <input aria-label="Clip end seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.End" @bind:after="EndChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label></div>
+				<div class="range-wrap selected-@_selectedClipHandle" id="clip-range" role="group" data-min="@(_timeline is null ? 0 : 1)" data-in="@(_timeline is null ? _range.Start : InFrame)" data-out="@(_timeline is null ? _range.End : OutFrame)" data-max="@(_timeline?.Count ?? _video?.Duration ?? 30)" aria-label="Selected @_selectedClipHandle boundary">
+				@if (_timeline is not null) { <PDRange Range="_frameRange" RangeChanged="FrameRangeChangedAsync" Min="1" Max="@Math.Max(2, _timeline.Count)" MinGap="0" Step="1" Width="_rangeWidth" Height="32" IsEnabled="@(!_busy && _timeline.Count > 1)" /> }
+				else { <PDRange Range="_range" RangeChanged="ChangeRangeAsync" Min="0" Max="@(_video?.Duration ?? 30)" MinGap="0" Step="0" Width="_rangeWidth" Height="32" IsEnabled="@(_video is not null && !_busy)" /> }
+				</div>
+				@if (_timeline is not null) {
+				<div class="frame-fields"><label class="@(_selectedClipHandle == "in" ? "selected" : "")"><button @onclick='() => SelectClipHandle("in")' aria-pressed='@(_selectedClipHandle == "in")'>In</button><input aria-label="In frame number" type="number" min="1" max="@_timeline.Count" step="1" @bind="_frameRange.Start" @bind:after="InFrameChangedAsync" @onfocus='() => SelectClipHandle("in")' disabled="@_busy" /><span>@SourceClock(_range.Start)</span></label><label class="@(_selectedClipHandle == "out" ? "selected" : "")"><button @onclick='() => SelectClipHandle("out")' aria-pressed='@(_selectedClipHandle == "out")'>Out</button><input aria-label="Out frame number inclusive" type="number" min="1" max="@_timeline.Count" step="1" @bind="_frameRange.End" @bind:after="OutFrameChangedAsync" @onfocus='() => SelectClipHandle("out")' disabled="@_busy" /><span>@SourceClock(_timeline[OutFrame].Start)</span></label></div>
+				<div class="frame-nudges"><button disabled="@_busy" @onclick="() => NudgeClipHandle(-1)">← 1 frame</button><button disabled="@_busy" @onclick="() => NudgeClipHandle(1)">1 frame →</button></div><p class="help">Inclusive, one-based source frames · @_timeline.Count total · selected @_selectedClipHandle · ←/→ 1 frame · Shift 10 · [ / ] select</p>
+				}
+				<div class="range-fields" hidden="@(_timeline is not null)"><label>Start <input aria-label="Clip start seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.Start" @bind:after="StartChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label><span class="muted">→</span><label>End <input aria-label="Clip end seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.End" @bind:after="EndChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label></div>
 				<p class="help">Drag either handle or enter exact times. Captions are timed from the start of your clip.</p>
 			</div>
 			@if (_video is not null) { <div class="video-title">@_video.Title</div> }
@@ -95,13 +103,14 @@
 			}
 			else if (_video is not null) { <p class="help inset">No existing caption tracks are available for this video.</p> }
 			<div class="caption-table-wrap"><table class="caption-table"><thead><tr><th>Caption</th><th>Time (s)</th><th>Position</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
-				@foreach (var caption in _captions)
+				@foreach (var caption in VisibleCaptions)
 				{
 					<tr @key="caption.Id" class="@(_selectedIds.Contains(caption.Id) ? "active" : "")"><td><input type="checkbox" class="caption-checkbox" aria-label="Select caption for styling" checked="@_selectedIds.Contains(caption.Id)" @onchange="args => ToggleCaption(caption, args)" disabled="@_busy" /><button class="caption-select" @onclick="() => SelectAsync(caption)"><span>@caption.DisplayText</span><small>@caption.FontSize px · @(caption.DropShadow ? "Shadow" : "No shadow")</small></button></td><td class="time-cell">@Time(caption.Start)<br /><span class="muted">@Time(caption.End)</span></td><td><span class="position-badge">@caption.Position</span></td><td><button class="icon-button" aria-label="Remove caption" title="Remove caption" disabled="@_busy" @onclick="() => RemoveCaption(caption)">×</button></td></tr>
 				}
 			</tbody></table>
 			@if (_captions.Count == 0) { <div class="empty-captions"><span>“ ”</span><h3>The words are yours.</h3><p>Add a caption or import a video's existing captions.<br />A few words can change everything.</p></div> }
 			</div>
+			<div class="caption-pages"><button @onclick="PreviousCaptionPage" disabled="@(CurrentCaptionPage == 0)">Previous</button><span>Page @(CurrentCaptionPage + 1) / @CaptionPageCount</span><button @onclick="NextCaptionPage" disabled="@(CurrentCaptionPage + 1 >= CaptionPageCount)">Next</button></div>
 			<div class="caption-edit appearance-edit">
 				<h3>Caption appearance</h3>
 				<p class="help">Choose a style, then apply it to checked captions or every caption. Save it as the default for future captions in this browser.</p>
@@ -120,9 +129,11 @@
 				</div>
 			}
 		</section>
-	</div>
-	<section class="panel export-panel"><div class="export-heading"><h2><span class="step">03</span> Ready for the group chat.</h2><p>Original proportions. Endless replay.</p></div><div class="output-options"><label>Format<select id="output-format" @bind="OutputFormat" disabled="@_busy"><option value="Gif">GIF</option><option value="Mp4">MP4</option><option value="WebP">Animated WebP</option><option value="Apng">Animated PNG</option><option value="Jxl">Animated JPEG XL</option></select></label><label>Width<input type="number" min="64" max="1920" step="1" @bind="OutputWidth" @bind:event="oninput" disabled="@_busy" /><small>pixels</small></label><label>Frame rate<input type="number" min="1" max="50" @bind="FramesPerSecond" @bind:event="oninput" disabled="@_busy" /><small>fps</small></label><label>Quality<input id="output-quality" type="number" min="1" max="100" @bind="OutputQuality" @bind:event="oninput" disabled="@(_busy || OutputFormat is MemeOutputFormat.Gif or MemeOutputFormat.Apng)" /><small>1–100; 100 = lossless JPEG XL</small></label><label>Size target<input type="number" min="0" step="0.1" @bind="MaxSizeMegabytes" @bind:event="oninput" disabled="@_busy" /><small>@(MaxSizeMegabytes <= 0 ? "0 = unlimited" : "MB, auto-optimised")</small></label></div><div class="generate"><PDButton CssClass="primary generate-button" IsEnabled="@(_video is not null && !_busy && !_awaitingLocalFile)" Click="ExportAsync">@(_busy ? "Working…" : $"Generate {FormatName(OutputFormat)}") <span class="primary-arrow" aria-hidden="true">↗</span></PDButton><span>No watermark. No account needed.</span></div></section>
+	<div class="export-workspace">	<section class="panel export-panel"><div class="export-heading"><h2><span class="step">03</span> Ready for the group chat.</h2><p>Original proportions. Endless replay.</p></div><div class="output-options"><label>Format<select id="output-format" @bind="OutputFormat" disabled="@_busy"><option value="Gif">GIF</option><option value="Mp4">MP4</option><option value="WebP">Animated WebP</option><option value="Apng">Animated PNG</option><option value="Jxl">Animated JPEG XL</option></select></label><label>Width<input type="number" min="64" max="1920" step="1" @bind="OutputWidth" @bind:event="oninput" disabled="@_busy" /><small>pixels</small></label><label>Frame rate<input type="number" min="1" max="50" @bind="FramesPerSecond" @bind:event="oninput" disabled="@_busy" /><small>fps</small></label><label>Quality<input id="output-quality" type="number" min="1" max="100" @bind="OutputQuality" @bind:event="oninput" disabled="@(_busy || OutputFormat is MemeOutputFormat.Gif or MemeOutputFormat.Apng)" /><small>1–100; 100 = lossless JPEG XL</small></label><label>Size target<input type="number" min="0" step="0.1" @bind="MaxSizeMegabytes" @bind:event="oninput" disabled="@_busy" /><small>@(MaxSizeMegabytes <= 0 ? "0 = unlimited" : "MB, auto-optimised")</small></label></div><div class="generate"><PDButton CssClass="primary generate-button" IsEnabled="@(_video is not null && !_busy && !_awaitingLocalFile)" Click="ExportAsync">@(_busy ? "Working…" : $"Generate {FormatName(OutputFormat)}") <span class="primary-arrow" aria-hidden="true">↗</span></PDButton><span>No watermark. No account needed.</span></div></section>
 	@if (_busy) { <div class="processing" role="status"><span class="spinner"></span><div>@_activity @if (!string.IsNullOrEmpty(_renderStage)) { <div class="render-progress"><label for="render-progress">@_renderStage @(_renderPercent.HasValue ? $"{_renderPercent:0}%" : "")</label><progress id="render-progress" max="100" value="@_renderPercent" aria-label="Rendering progress"></progress></div> }</div><button class="text-button" @onclick="Cancel">Cancel</button></div> }
 	@if (_download is not null) { <section class="result panel"><div><h2>Your moment, on repeat.</h2><a class="download-link" href="@_download" download="@($"panoramic-meme.{_downloadFormat.ToString().ToLowerInvariant()}")">Download @FormatName(_downloadFormat) ↓</a><p class="help">@_downloadSize. The download stays available until you leave this page or make another GIF.</p></div>@if (_downloadFormat == MemeOutputFormat.Mp4) { <video src="@_download" controls playsinline aria-label="Your generated captioned MP4"></video> } else { <img src="@_download" alt="Your generated captioned animation" @onerror="() => _downloadPreviewError = true" />@if (_downloadPreviewError) { <p>This browser cannot display this exported format. Download the file to view it in a compatible viewer.</p> } }</section> }
+	</div>
+	</div>
+
 </main>
 <footer><span>Made with <a href="https://www.panoramicdata.com/">Panoramic Data</a> · Powered by PanoramicData.Blazor</span><span>Use videos you own or have permission to remix.</span></footer>

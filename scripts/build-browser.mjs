@@ -2,6 +2,12 @@ import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { zipSync } from "fflate";
 
+await cp(
+	"node_modules/bootstrap/dist/css/bootstrap.min.css",
+	"PanoramicData.Memes/wwwroot/vendor/bootstrap.min.css",
+);
+await cp("node_modules/bootstrap/LICENSE", "licenses/bootstrap-MIT.txt");
+
 const jxl = "PanoramicData.Memes/wwwroot/vendor/jxl";
 await mkdir(jxl, { recursive: true });
 for (const name of [

@@ -4,7 +4,11 @@ namespace PanoramicData.Memes.Core;
 public sealed record SourceFrame(double Start, double End);
 
 /// <summary>Frame timing information read from the source media.</summary>
-public sealed record SourceFrameMetadata(string VideoId, double Duration, double FrameRate, double MinimumFrameDuration);
+public sealed record SourceFrameMetadata(string VideoId, double Duration, double FrameRate, double MinimumFrameDuration)
+{
+	/// <summary>Gets the ordered frame timestamps of the downloaded source.</summary>
+	public SourceFrame[] Frames { get; init; } = [];
+}
 
 /// <summary>A clip interval with an exclusive end time.</summary>
 public sealed record ClipInterval(double Start, double End);

@@ -10,6 +10,69 @@ namespace PanoramicData.Memes.Test;
 
 public sealed class EditorComponentTests
 {
+	[Fact]
+	public async Task ViewportPaginationKeepsTheEditedCaptionVisible()
+	{
+		using var context = Context(false);
+		var editor = Load(context);
+		editor.WaitForElement(".change-video");
+		for (var index = 0; index < 6; index++) { editor.Find(".caption-actions button").Click(); }
+		await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(568, 320));
+		editor.FindAll(".caption-table tbody tr").Should().ContainSingle();
+		editor.Find(".caption-table tbody tr").ClassList.Should().Contain("active");
+	}
+
+	[Fact]
+	public async Task FrameRangeUsesInclusiveNumbersAndKeepsTheChangedHandleSelected()
+	{
+		using var context = Context(false);
+		var editor = Load(context);
+		editor.WaitForElement(".change-video");
+		var frames = Enumerable.Range(0, 2525).Select(index => new SourceFrame(index / 25.0, (index + 1) / 25.0)).ToArray();
+		await editor.InvokeAsync(() => editor.Instance.SourceFramesReady(new SourceFrameMetadata("WboggjN_G-4", 101, 25, 0.04) { Frames = frames }));
+		await editor.InvokeAsync(() => editor.Instance.SelectClipHandle("out"));
+		await editor.InvokeAsync(() => editor.Instance.NudgeClipHandle(1));
+		editor.Find("#clip-range").ClassList.Should().Contain("selected-out");
+		editor.Find("input[aria-label='Out frame number inclusive']").GetAttribute("value").Should().Be("126");
+		editor.Find(".frame-fields").TextContent.Should().Contain("00:00:05.000");
+		editor.Find("#clip-range .handle.start").PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { PointerId = 1, OffsetX = 0 });
+		editor.Find("#clip-range .handle.start").PointerMove(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { PointerId = 1, OffsetX = 5 });
+		editor.Find("#clip-range .handle.start").PointerUp();
+		editor.Find("#clip-range").ClassList.Should().Contain("selected-in");
+		editor.Find("#clip-range .handle.end").PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { PointerId = 2, OffsetX = 0 });
+		editor.Find("#clip-range .handle.end").PointerMove(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { PointerId = 2, OffsetX = -5 });
+		editor.Find("#clip-range .handle.end").PointerUp();
+		editor.Find("#clip-range").ClassList.Should().Contain("selected-out");
+		editor.Find(".mark-in").Click();
+		editor.Find("#clip-range").ClassList.Should().Contain("selected-in");
+		editor.Find(".mark-out").Click();
+		editor.Find("#clip-range").ClassList.Should().Contain("selected-out");
+		editor.Find("input[aria-label='In frame number']").GetAttribute("value").Should().Be("302");
+		editor.Find("input[aria-label='Out frame number inclusive']").GetAttribute("value").Should().Be("302");
+		editor.Find(".frame-fields").TextContent.Should().Contain("00:00:12.040");
+		await WriteWorkspaceFixturesAsync(editor);
+	}
+
+	private static async Task WriteWorkspaceFixturesAsync(IRenderedComponent<Editor> editor)
+	{
+		var output = Environment.GetEnvironmentVariable("MEMES_RENDER_FIXTURES");
+		if (string.IsNullOrEmpty(output)) { return; }
+		Directory.CreateDirectory(output);
+		for (var index = 0; index < 6; index++) { editor.Find(".caption-actions button").Click(); }
+		await editor.InvokeAsync(() => editor.Instance.OutputPreviewReady());
+		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(12.04));
+		foreach (var size in new[] { (1920, 1080), (1366, 768), (390, 844), (320, 568), (740, 360) })
+		{
+			await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(size.Item2, size.Item1));
+			while (!editor.Find(".caption-pages button").HasAttribute("disabled")) { editor.Find(".caption-pages button").Click(); }
+			foreach (var mode in new[] { "source", "output", "clip", "captions", "style", "export" })
+			{
+			editor.Find(".workspace-modes .mode-" + mode).Click();
+			await File.WriteAllTextAsync(Path.Combine(output, size.Item1 + "-" + mode + ".html"), editor.Markup);
+			}
+		}
+	}
+
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]

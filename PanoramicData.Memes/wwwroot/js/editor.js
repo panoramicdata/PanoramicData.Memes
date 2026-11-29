@@ -1,3 +1,9 @@
+import {
+	initialiseWorkspace,
+	disposeWorkspace,
+	fitPreviews,
+} from "./workspace.js";
+import { timelineKey } from "./timeline-keys.js";
 import { companion } from "./companion.js";
 import { syncPreview } from "./preview.js";
 import { frameAt } from "./frames.js";
@@ -44,13 +50,25 @@ let previewUrl;
 let sourceGeneration = 0;
 let sourceFrames;
 let keyHandler;
+let handleSelection;
 
 export function initialise(dotnet) {
 	reference = dotnet;
 	outputVideo = document.getElementById("output-player");
+	initialiseWorkspace(dotnet);
 	installMarkShortcuts();
 	installFilePicker();
 	observeRanges();
+	handleSelection = (event) => {
+		const handle = event.target.closest?.("#clip-range .handle");
+		if (handle)
+			reference.invokeMethodAsync(
+				"SelectClipHandle",
+				handle.classList.contains("start") ? "in" : "out",
+			);
+	};
+	document.addEventListener("pointerdown", handleSelection, true);
+	document.addEventListener("focusin", handleSelection);
 }
 
 function installMarkShortcuts() {
@@ -59,6 +77,7 @@ function installMarkShortcuts() {
 			return;
 		if (event.target.closest?.("input,textarea,select,[contenteditable]"))
 			return;
+		if (timelineKey(event, reference)) return;
 		const operation = { i: "MarkClipIn", o: "MarkClipOut" }[
 			event.key.toLowerCase()
 		];
@@ -110,14 +129,36 @@ function observeRanges() {
 				element.dataset.observed = "true";
 				resizeObserver.observe(element);
 			}
+			if (element) decorateHandles(element);
 		}
 	};
 	mutationObserver = new MutationObserver(observe);
 	mutationObserver.observe(document.getElementById("app"), {
 		childList: true,
 		subtree: true,
+		attributes: true,
+		attributeFilter: ["data-in", "data-out", "data-max"],
 	});
 	observe();
+}
+
+function decorateHandles(element) {
+	if (element.id !== "clip-range") return;
+	for (const handle of element.querySelectorAll(".handle")) {
+		const start = handle.classList.contains("start");
+		handle.setAttribute("tabindex", "0");
+		handle.setAttribute("role", "slider");
+		handle.setAttribute(
+			"aria-label",
+			start ? "In frame" : "Out frame inclusive",
+		);
+		handle.setAttribute("aria-valuemin", element.dataset.min ?? "0");
+		handle.setAttribute("aria-valuemax", element.dataset.max ?? "30");
+		handle.setAttribute(
+			"aria-valuenow",
+			(start ? element.dataset.in : element.dataset.out) ?? "1",
+		);
+	}
 }
 
 async function openLocalFile(event) {
@@ -160,6 +201,7 @@ async function openLocalFile(event) {
 		tracks: [],
 	});
 	if (!accepted) return;
+	fitPreviews();
 	localSource(file, id);
 	await reference.invokeMethodAsync("OutputPreviewReady");
 	readSourceFrames({ id }, generation);
@@ -193,6 +235,7 @@ export async function load(video, dotnet, start, end) {
 	rangeEnd = end;
 	looping = false;
 	document.getElementById("local-player").hidden = true;
+	fitPreviews();
 	prepareOutput(video, generation);
 	const callbacks = sourceCallbacks(generation);
 	const current = await createYouTubePlayer(
@@ -262,6 +305,7 @@ function readSourceFrames(video, generation) {
 				duration: result.duration,
 				frameRate: result.frameRate,
 				minimumFrameDuration: result.minimumFrameDuration,
+				frames: result.frames,
 			});
 		})
 		.catch((error) => {
@@ -411,10 +455,13 @@ export function cancel() {
 }
 
 export function dispose() {
+	disposeWorkspace();
 	sourceGeneration++;
 	disposeEncoding();
 	document.removeEventListener("change", fileChangeHandler);
 	document.removeEventListener("keydown", keyHandler);
+	document.removeEventListener("pointerdown", handleSelection, true);
+	document.removeEventListener("focusin", handleSelection);
 	localVideo?.pause();
 	outputVideo?.pause();
 	outputVideo?.removeAttribute("src");

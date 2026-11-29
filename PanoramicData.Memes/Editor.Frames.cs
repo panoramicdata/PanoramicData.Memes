@@ -13,17 +13,23 @@ public partial class Editor
 
 	/// <summary>Enables inclusive frame marks after source timestamps have been read.</summary>
 	[JSInvokable]
-	public Task SourceFramesReady(SourceFrameMetadata metadata)
+	public async Task SourceFramesReady(SourceFrameMetadata metadata)
 	{
 		if (_video is null || _video.Id != metadata.VideoId || !ValidFrameMetadata(metadata))
 		{
-			return Task.CompletedTask;
+			return;
 		}
 		_video = _video with { Duration = Math.Max(_video.Duration, metadata.Duration), FrameRate = metadata.FrameRate };
 		_minimumClipDuration = Math.Min(metadata.MinimumFrameDuration, _video.Duration);
+		_timeline = metadata.Frames.Length > 0 ? new FrameTimeline(metadata.Frames) : null;
+		if (_timeline is not null)
+		{
+			SnapMarkedRange(_selectedClipHandle == "in");
+			await InvokeBrowserAsync("markRange", _range.Start, _range.End).ConfigureAwait(true);
+		}
 		_frameMarkersReady = true;
-		_frameMarkerStatus = "In and out marks include the selected frame. Shortcuts: I / O when the editor has focus.";
-		return InvokeAsync(StateHasChanged);
+		_frameMarkerStatus = "In and out marks include the selected frame. I/O set marks. [ / ] select In/Out. ←/→ move 1 frame; Shift moves 10.";
+		await InvokeAsync(StateHasChanged);
 	}
 
 	private static bool ValidFrameMetadata(SourceFrameMetadata metadata) => double.IsFinite(metadata.Duration) && metadata.Duration > 0 && double.IsFinite(metadata.FrameRate) && metadata.FrameRate > 0 && double.IsFinite(metadata.MinimumFrameDuration) && metadata.MinimumFrameDuration > 0;
@@ -33,6 +39,8 @@ public partial class Editor
 	public Task SourceFramesFailed(string message)
 	{
 		_frameMarkerStatus = DisplayMessage(message);
+		_message = "Source frame numbers unavailable: " + _frameMarkerStatus;
+		_error = true;
 		return InvokeAsync(StateHasChanged);
 	}
 
@@ -50,6 +58,7 @@ public partial class Editor
 		{
 			return;
 		}
+		_selectedClipHandle = markIn ? "in" : "out";
 		try
 		{
 			var frame = await _module.InvokeAsync<SourceFrame>("currentFrame").ConfigureAwait(true);
@@ -57,7 +66,8 @@ public partial class Editor
 			var interval = markIn ? ClipMarks.SetIn(current, frame, _video.Duration) : ClipMarks.SetOut(current, frame, _video.Duration);
 			_range = new NumericRange(interval.Start, interval.End);
 			_previousStart = interval.Start;
-			await InvokeBrowserAsync("markRange", interval.Start, interval.End).ConfigureAwait(true);
+			SnapMarkedRange(markIn);
+			await InvokeBrowserAsync("markRange", _range.Start, _range.End).ConfigureAwait(true);
 			_error = false;
 			_message = $"{(markIn ? "In" : "Out")} set to frame at {frame.Start.ToString("0.###", CultureInfo.InvariantCulture)}s, inclusive.";
 		}
@@ -67,4 +77,15 @@ public partial class Editor
 		}
 	}
 
+	private void SnapMarkedRange(bool moveIn)
+	{
+		if (_timeline is null)
+		{
+			return;
+		}
+		var bounds = _timeline.Constrain(InFrame, OutFrame, moveIn);
+		_range = new NumericRange(_timeline[bounds.In].Start, _timeline[bounds.Out].End);
+		_previousStart = _range.Start;
+		SyncFrameRange();
+	}
 }

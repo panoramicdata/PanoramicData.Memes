@@ -119,6 +119,7 @@ public partial class Editor
 			_video = video;
 			_choosingSource = false;
 			_outputReady = false;
+			_timeline = null;
 			_frameMarkersReady = false;
 			_frameMarkerStatus = "Reading source frame times…";
 			_previewFailure = null;
@@ -150,6 +151,8 @@ public partial class Editor
 		_selected = new Caption { Text = "Your caption here", Start = 0, End = Duration };
 		_defaults.CopyTo(_selected);
 		_captions.Add(_selected);
+		_captionPage = CaptionPageCount - 1;
+		_workspaceMode = "captions";
 		return SelectAsync(_selected);
 	}
 
@@ -180,6 +183,7 @@ public partial class Editor
 		_video = video;
 		_choosingSource = false;
 		_outputReady = false;
+		_timeline = null;
 		_frameMarkersReady = false;
 		_frameMarkerStatus = "Reading source frame times…";
 		_previewFailure = null;
@@ -291,6 +295,8 @@ public partial class Editor
 				_range.Start = _range.End - 30;
 			}
 		}
+		SelectMovedHandle(startMoved);
+		SnapMarkedRange(startMoved);
 		_previousStart = _range.Start;
 		_playhead = 0;
 		if (_module is not null)

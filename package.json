@@ -24,6 +24,7 @@
   "dependencies": {
     "@ffmpeg/core": "0.12.10",
     "@ffmpeg/ffmpeg": "0.12.15",
+    "bootstrap": "5.3.9",
     "youtubei.js": "18.3.0"
   },
   "devDependencies": {

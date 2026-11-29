@@ -88,6 +88,7 @@ public partial class Editor
 		try
 		{
 			_sessions = await _module!.InvokeAsync<MemeSessionSummary[]>("listSessions").ConfigureAwait(true);
+			_historyPage = 0;
 			_showSessions = !_showSessions;
 		}
 		catch (JSException exception)
@@ -159,6 +160,7 @@ public partial class Editor
 		OutputQuality = project.Quality;
 		MaxSizeMegabytes = project.MaxSizeMegabytes;
 		_outputReady = false;
+		_timeline = null;
 		_frameMarkersReady = false;
 		_frameMarkerStatus = "Reading source frame times…";
 		_previewFailure = null;
