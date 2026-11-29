@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	finalClipFrame,
+	completionPosition,
 	previewPosition,
 	syncPreview,
 } from "../PanoramicData.Memes/wwwroot/js/preview.js";
@@ -46,4 +48,27 @@ test("source scrubbing seeks the output and hides and pauses it outside the clip
 	video.currentTime = 12;
 	syncPreview(video, 12.033333, 10, 20, false);
 	assert.equal(video.currentTime, 12.033333);
+});
+
+test("clip playback finishes on its last inclusive frame and waits for an asynchronous source seek", () => {
+	const frames = [
+		{ start: 10, end: 10.04 },
+		{ start: 10.04, end: 10.12 },
+		{ start: 10.12, end: 10.3 },
+		{ start: 10.3, end: 10.4 },
+	];
+	const target = finalClipFrame(frames, 10, 10.3);
+	assert.equal(target, 10.12);
+	assert.equal(previewPosition(target, 10, 10.3).visible, true);
+	const pending = { target, until: 2000 };
+	assert.deepEqual(completionPosition(pending, 10.36, 1000), {
+		time: target,
+		pending,
+	});
+	assert.deepEqual(completionPosition(pending, target, 1100), {
+		time: target,
+	});
+	assert.deepEqual(completionPosition(undefined, 11, 1200), { time: 11 });
+	assert.equal(previewPosition(11, 10, 10.3).visible, false);
+	assert.deepEqual(completionPosition(pending, 11, 2000), { time: 11 });
 });

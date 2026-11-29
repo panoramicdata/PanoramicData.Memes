@@ -128,7 +128,8 @@ public partial class Editor
 			_loadedUrl = canonical;
 			_range = new NumericRange(0, Math.Min(5, video.Duration));
 			_previousStart = 0;
-			_captions.Clear();
+			ResetSourceCaptions();
+		_captions.Clear();
 			_selectedIds.Clear();
 			_selected = null;
 			_trackIndex = 0;
@@ -192,7 +193,8 @@ public partial class Editor
 		_loadedUrl = string.Empty;
 		_range = new NumericRange(0, Math.Min(5, video.Duration));
 		_previousStart = 0;
-		_captions.Clear();
+		ResetSourceCaptions();
+			_captions.Clear();
 		_selectedIds.Clear();
 		_selected = null;
 		_playhead = 0;
@@ -240,32 +242,6 @@ public partial class Editor
 		{
 			_selected = _captions.FirstOrDefault();
 		}
-	}
-
-	private async Task ImportAsync()
-	{
-		if (_video is null || _trackIndex < 0 || _trackIndex >= _video.Tracks.Count)
-		{
-			return;
-		}
-		var track = _video.Tracks[_trackIndex];
-		await WorkAsync("Importing captions…", async token =>
-		{
-			var json = await InvokeCompanionAsync<string>("getCaptions", new CaptionImportRequest(_loadedUrl, track.Language, track.Automatic, _range.Start, _range.End), token).ConfigureAwait(true);
-			var imported = CaptionParser.Parse(json, _range.Start, _range.End);
-			foreach (var caption in imported)
-			{
-				_defaults.CopyTo(caption);
-			}
-			_captions.AddRange(imported);
-			_selected = imported.FirstOrDefault() ?? _selected;
-			if (_selected is not null)
-			{
-				_selected.CopyTo(_appearance);
-				_selectedIds.Add(_selected.Id);
-			}
-			_message = $"Imported {imported.Count} captions from the selected clip. They are ready to edit.";
-		}).ConfigureAwait(true);
 	}
 
 	private async Task ChangeRangeAsync(NumericRange value)

@@ -11,6 +11,39 @@ namespace PanoramicData.Memes.Test;
 public sealed class EditorComponentTests
 {
 	[Fact]
+	public void LongVideoTranscriptSearchCanMarkTwoCuesAndCopyEditableTimedCaptions()
+	{
+		const string json = """{"events":[{"tStartMs":1200000,"dDurationMs":1000,"segs":[{"utf8":"One does not"}]},{"tStartMs":1201000,"dDurationMs":2000,"segs":[{"utf8":"simply walk into Mordor"}]}]}""";
+		using var context = Context(true, transcriptJson: json, videoDuration: 3600);
+		var editor = Load(context);
+		editor.WaitForElement(".source-cue");
+		editor.FindAll(".caption-table tbody tr").Should().BeEmpty();
+		editor.Find("#source-caption-search").Input("one DOES not");
+		editor.FindAll(".source-caption-row").Should().ContainSingle();
+		editor.Find(".source-cue").Click();
+		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(1200.0);
+		editor.Find("input[aria-label='Select source caption']").Change(true);
+		editor.Find("#source-caption-search").Input("Mordor");
+		editor.Find("input[aria-label='Select source caption']").Change(true);
+		editor.Find(".source-set-in").Click();
+		editor.Find(".source-set-out").Click();
+		editor.Find("input[aria-label='Clip start seconds']").GetAttribute("value").Should().Be("1200");
+		editor.Find("input[aria-label='Clip end seconds']").GetAttribute("value").Should().Be("1203");
+		editor.Find(".source-copy-selected").Click();
+		editor.WaitForAssertion(() => editor.FindAll(".caption-table tbody tr").Should().HaveCount(2));
+		editor.Find("#caption-text").Input("simply walk into Ben and Jerrys");
+		editor.Find(".source-cue").TextContent.Should().Contain("Mordor");
+		editor.WaitForAssertion(() => {
+			var project = JsonSerializer.Deserialize<MemeProject>((string)context.JSInterop.Invocations["saveSession"].Last().Arguments[2]!, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+			project.Captions[0].Start.Should().Be(0);
+			project.Captions[0].End.Should().Be(1);
+			project.Captions[1].Start.Should().Be(1);
+			project.Captions[1].End.Should().Be(3);
+			project.Captions[1].Text.Should().Contain("Ben and Jerrys");
+		});
+	}
+
+	[Fact]
 	public async Task CaptionBoundariesAndOutputScrubbingUseClipRelativeVariableDurationFrames()
 	{
 		using var context = Context(false);
@@ -72,7 +105,7 @@ public sealed class EditorComponentTests
 	[Fact]
 	public async Task FrameRangeUsesInclusiveNumbersAndKeepsTheChangedHandleSelected()
 	{
-		using var context = Context(false);
+		using var context = Context(true, transcriptJson: JsonSerializer.Serialize(new { events = Enumerable.Range(0, 50).Select(index => new { tStartMs = index * 2000, dDurationMs = 1500, segs = new[] { new { utf8 = "Find this source caption " + index } } }) }));
 		var editor = Load(context);
 		editor.WaitForElement(".change-video");
 		var frames = Enumerable.Range(0, 2525).Select(index => new SourceFrame(index / 25.0, (index + 1) / 25.0)).ToArray();
@@ -112,7 +145,7 @@ public sealed class EditorComponentTests
 		{
 			await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(size.Item2, size.Item1));
 			while (!editor.Find(".caption-pages button").HasAttribute("disabled")) { editor.Find(".caption-pages button").Click(); }
-			foreach (var mode in new[] { "source", "output", "clip", "captions", "style", "export" })
+			foreach (var mode in new[] { "source", "transcript", "output", "clip", "captions", "style", "export", "help" })
 			{
 			editor.Find(".workspace-modes .mode-" + mode).Click();
 			await File.WriteAllTextAsync(Path.Combine(output, size.Item1 + "-" + mode + ".html"), editor.Markup);
@@ -274,7 +307,7 @@ public sealed class EditorComponentTests
 		editor.Find(".caption-select small").TextContent.Should().Contain("72 px");
 		using var nextContext = Context(true, savedDefaults: saved);
 		var nextEditor = Load(nextContext);
-		nextEditor.WaitForElement(".import-bar button").Click();
+		nextEditor.WaitForElement(".source-copy").Click();
 		nextEditor.WaitForAssertion(() => nextEditor.Find(".position-badge").TextContent.Should().Be("Center"));
 		nextEditor.Find(".caption-select small").TextContent.Should().Contain("72 px");
 	}
@@ -360,7 +393,7 @@ public sealed class EditorComponentTests
 	{
 		using var context = Context(false);
 		var editor = Load(context);
-		editor.WaitForAssertion(() => editor.Markup.Should().Contain("No existing caption tracks"));
+		editor.WaitForAssertion(() => editor.Markup.Should().Contain("No source captions are available"));
 		editor.Find(".caption-actions button").Click();
 		editor.FindAll(".caption-table tbody tr").Should().ContainSingle();
 		editor.Find("#caption-text").Input("A new caption");
@@ -370,11 +403,11 @@ public sealed class EditorComponentTests
 	}
 
 	[Fact]
-	public void CaptionedVideoOffersImportAndEditableClipRelativeTimes()
+	public void CaptionedVideoOffersCopyAndEditableClipRelativeTimes()
 	{
 		using var context = Context(true);
 		var editor = Load(context);
-		editor.WaitForElement(".import-bar button").Click();
+		editor.WaitForElement(".source-copy").Click();
 		editor.WaitForAssertion(() => editor.FindAll(".caption-table tbody tr").Should().ContainSingle());
 		editor.Find(".caption-select span").TextContent.Should().Be("IMPORTED WORDS");
 		editor.Find(".time-cell").TextContent.Should().Contain("0.00").And.Contain("2.00");
@@ -411,7 +444,7 @@ public sealed class EditorComponentTests
 		return editor;
 	}
 
-	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null, Action? onPlayerLoad = null)
+	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null, Action? onPlayerLoad = null, string? transcriptJson = null, double videoDuration = 101)
 	{
 		var context = new BunitContext();
 		context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -424,8 +457,8 @@ public sealed class EditorComponentTests
 		module.Setup<MemeSessionSummary[]>("listSessions", _ => true).SetResult([]);
 		module.Setup<SourceFrame>("currentFrame", _ => true).SetResult(new SourceFrame(12.04, 12.08));
 		module.Setup<MediaDownload>("exportMedia", _ => true).SetResult(new MediaDownload("blob:test-download", 280000, 196, 7, 3));
-		module.Setup<VideoInfo>("getVideoInfo", _ => true).SetResult(new VideoInfo("WboggjN_G-4", "Video fixture", 101, 480, 272, captioned ? [new CaptionTrack("en", "English", true)] : []));
-		module.Setup<string>("getCaptions", _ => true).SetResult("{\"events\":[{\"tStartMs\":0,\"dDurationMs\":2000,\"segs\":[{\"utf8\":\"Imported words\"}]}]}");
+		module.Setup<VideoInfo>("getVideoInfo", _ => true).SetResult(new VideoInfo("WboggjN_G-4", "Video fixture", videoDuration, 480, 272, captioned ? [new CaptionTrack("en", "English", true)] : []));
+		module.Setup<string>("getCaptions", _ => true).SetResult(transcriptJson ?? "{\"events\":[{\"tStartMs\":0,\"dDurationMs\":2000,\"segs\":[{\"utf8\":\"Imported words\"}]}]}");
 		context.Services.AddPanoramicDataBlazor();
 		return context;
 	}

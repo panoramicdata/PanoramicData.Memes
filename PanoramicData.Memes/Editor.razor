@@ -6,7 +6,7 @@
 	<div class="header-links"><span class="pill">OPEN SOURCE</span><a href="https://github.com/panoramicdata/PanoramicData.Memes" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></div>
 </header>
 <main class="workspace mode-@_workspaceMode @(IsEditing ? "editing" : "choosing-source")">
-	<nav class="workspace-modes nav nav-pills" aria-label="Editor modes">@foreach (var mode in new[] { "source", "output", "clip", "captions", "style", "export" }) { <button class="nav-link @(_workspaceMode == mode ? "active" : "") mode-@mode" aria-pressed="@(_workspaceMode == mode)" disabled="@(_video is null && mode != "source")" @onclick="() => SetWorkspaceMode(mode)">@CultureInfo.InvariantCulture.TextInfo.ToTitleCase(mode)</button> }</nav>
+	<nav class="workspace-modes nav nav-pills" aria-label="Editor modes">@foreach (var mode in new[] { "source", "transcript", "output", "clip", "captions", "style", "export", "help" }) { <button class="nav-link @(_workspaceMode == mode ? "active" : "") mode-@mode" aria-pressed="@(_workspaceMode == mode)" disabled="@(_video is null && mode != "source" && mode != "help")" @onclick="() => SetWorkspaceMode(mode)">@CultureInfo.InvariantCulture.TextInfo.ToTitleCase(mode)</button> }</nav>
 	<details class="project-menu"><summary>Project &amp; sessions</summary><div class="session-toolbar"><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="NewSessionAsync">New session</PDButton><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="ShowSessionsAsync">Previous sessions</PDButton><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="ExportProjectAsync">Export JSON</PDButton><label class="project-import">Import JSON<input id="project-import" type="file" accept=".json,application/json" disabled="@(_busy || !_sessionsReady)" /></label><PDButton IsEnabled="@(!_busy && _sessionsReady)" Click="SaveSessionNowAsync">Save now</PDButton><span class="help" role="status">@_storageStatus</span></div></details>
 	@if (_showSessions)
 	{
@@ -40,16 +40,13 @@
 	<div class="local-source"><label for="local-video">Or open a video from your device, no extension needed</label> <input id="local-video" type="file" accept="video/*" disabled="@(_busy || !_sessionsReady)" /></div>
 	@if (_video is not null) { <PDButton CssClass="back-to-editor" Click="ResumeEditing">Back to editor</PDButton> }
 	</div>
-	@if (IsEditing) { <div class="editing-toolbar"><span>@_video!.Title</span><PDButton CssClass="change-video" IsEnabled="@(!_busy)" Click="ChangeVideoAsync">Change video</PDButton></div> }
+	@if (IsEditing) { <div class="editing-toolbar"><span>@_video!.Title</span><span class="video-title">@_video.Title</span><PDButton CssClass="change-video" IsEnabled="@(!_busy)" Click="ChangeVideoAsync">Change video</PDButton></div> }
 	@if (!string.IsNullOrEmpty(_message))
 	{
 		<div class="notice @(_error ? "error" : "")" role="status">@_message</div>
 	}
 	<div class="editor-grid">
-		<section class="panel preview-panel">
-			<div class="panel-heading"><h2><span class="step">01</span> Pick your moment</h2><span class="muted">@(_video is null ? "Up to 30 seconds" : $"{_video.Width} × {_video.Height} source")</span></div>
-			<div class="dual-preview">
-			<div class="preview-half source-half" data-timeline="video"><h3>@(string.IsNullOrEmpty(_loadedUrl) ? "Video source" : "YouTube source")</h3><div class="preview-row"><div class="preview-media"><div class="preview-stage source-stage" style="@StageStyle">
+		<section class="panel preview-panel source-column"><div class="preview-half source-half" data-timeline="video"><h3>@(string.IsNullOrEmpty(_loadedUrl) ? "Video source" : "YouTube source")</h3><div class="preview-row"><div class="preview-media"><div class="preview-stage source-stage" style="@StageStyle">
 				<YouTubePlayerHost />
 				<video id="local-player" class="youtube-player" controls hidden playsinline></video>
 				@if (!string.IsNullOrEmpty(_loadedUrl))
@@ -65,18 +62,29 @@
 				<div class="preview-tools source-tools">
 				@if (_timeline is not null) { <div class="frame-fields"><label class="@(_selectedClipHandle == "in" ? "selected" : "")"><button @onclick='() => SelectClipHandle("in")' aria-pressed='@(_selectedClipHandle == "in")'>In</button><input aria-label="In frame number" type="number" min="1" max="@_timeline.Count" step="1" @bind="_frameRange.Start" @bind:after="InFrameChangedAsync" @onfocus='() => SelectClipHandle("in")' disabled="@_busy" /><span>@SourceClock(_range.Start)</span></label><label class="@(_selectedClipHandle == "out" ? "selected" : "")"><button @onclick='() => SelectClipHandle("out")' aria-pressed='@(_selectedClipHandle == "out")'>Out</button><input aria-label="Out frame number inclusive" type="number" min="1" max="@_timeline.Count" step="1" @bind="_frameRange.End" @bind:after="OutFrameChangedAsync" @onfocus='() => SelectClipHandle("out")' disabled="@_busy" /><span>@SourceClock(_timeline[OutFrame].Start)</span></label></div> }
 				<div class="range-fields" hidden="@(_timeline is not null)"><label>Start <input aria-label="Clip start seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.Start" @bind:after="StartChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label><span class="muted">→</span><label>End <input aria-label="Clip end seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.End" @bind:after="EndChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label></div>
-				<div class="frame-marks"><PDButton CssClass="mark-in" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipIn">Set in here (I)</PDButton><PDButton CssClass="mark-out" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipOut">Set out here (O)</PDButton></div>
+				<div class="frame-marks"><PDButton CssClass="mark-in" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipIn">Set in here (I)</PDButton><PDButton CssClass="mark-out" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipOut">Set out here (O)</PDButton></div><output class="source-clock">@SourceClock(_sourceTime) @if (_timeline is not null) { <span>· frame @_timeline.Find(_sourceTime + 1e-7)</span> }</output>
 				</div>
 			</div>
-			<div class="timeline video-timeline" data-timeline="video">
+			<div class="timeline video-timeline" data-timeline="video" title="Inclusive, one-based source frames. Select In/Out, then use arrows for one frame or Shift+arrows for ten. I/O set marks at the playhead. Captions use clip-relative time.">
 				<div class="timeline-heading"><span>@(_timeline is null ? "VIDEO TIME" : "VIDEO FRAMES")</span><span class="duration-badge">@(DurationLabel)s <span class="muted">/ 30s max</span></span></div>
 				<div class="range-wrap selected-@_selectedClipHandle" id="clip-range" role="group" data-min="@(_timeline is null ? 0 : 1)" data-in="@(_timeline is null ? _range.Start : InFrame)" data-out="@(_timeline is null ? _range.End : OutFrame)" data-max="@(_timeline?.Count ?? _video?.Duration ?? 30)" aria-label="Selected @_selectedClipHandle boundary">
 				@if (_timeline is not null) { <PDRange Range="_frameRange" RangeChanged="FrameRangeChangedAsync" Min="1" Max="@Math.Max(2, _timeline.Count)" MinGap="0" Step="1" Width="_rangeWidth" Height="16" IsEnabled="@(!_busy && _timeline.Count > 1)" /> }
 				else { <PDRange Range="_range" RangeChanged="ChangeRangeAsync" Min="0" Max="@(_video?.Duration ?? 30)" MinGap="0" Step="0" Width="_rangeWidth" Height="16" IsEnabled="@(_video is not null && !_busy)" /> }
 				</div>
 			</div>
-			</div>
-			<div class="preview-half output-half" data-timeline="video"><h3>Output preview</h3><div class="preview-row"><div class="preview-media"><div class="preview-stage output-stage @(!_inClip ? "outside-clip" : "")" style="@StageStyle">
+			</div><section class="source-caption-browser" data-timeline="video" aria-label="Source captions">
+	<div class="transcript-heading"><strong>Source captions</strong>@if (_video?.Tracks.Count > 0) { <select aria-label="Source caption track" @bind="_trackIndex" @bind:after="SourceTrackChangedAsync" disabled="@_sourceCaptionsLoading">@for (var index = 0; index < _video.Tracks.Count; index++) { <option value="@index">@_video.Tracks[index].Name</option> }</select> }</div>
+	@if (_sourceCaptionsLoading) { <p role="status">Loading source captions…</p> }
+	else if (_transcriptError is not null) { <div role="alert">@_transcriptError <button @onclick="SourceTrackChangedAsync">Retry</button></div> }
+	else if (_video?.Tracks.Count is null or 0) { <p class="transcript-empty">No source captions are available. You can still add your own on the right.</p> }
+	else {
+		<input id="source-caption-search" type="search" aria-label="Search source captions" placeholder="Find words in the source video…" @bind="SourceSearch" @bind:event="oninput" />
+		<div class="transcript-actions"><button class="source-set-in" disabled="@(_sourceSelection.Count == 0 || _busy)" @onclick="SourceSelectionInAsync" title="Set source In at the first selected caption">Set In</button><button class="source-set-out" disabled="@(_sourceSelection.Count == 0 || _busy)" @onclick="SourceSelectionOutAsync" title="Set source Out at the last selected caption, inclusive">Set Out</button><button class="source-copy-selected" disabled="@(_sourceSelection.Count == 0 || _busy)" @onclick="CopySourceSelectionAsync" title="Copy selected captions within the clip to the output editor">Copy selected →</button><button @onclick="() => _sourceSelection.Clear()" disabled="@(_sourceSelection.Count == 0)">Clear</button><span>@_sourceSelection.Count selected</span></div>
+		<div class="source-caption-list">@foreach (var cue in VisibleSourceCaptions) { <div class="source-caption-row @(_sourceSelection.Contains(cue.Id) ? "active" : "")" @key="cue.Id"><input type="checkbox" aria-label="Select source caption" checked="@_sourceSelection.Contains(cue.Id)" @onchange="() => ToggleSourceCaption(cue)" /><button class="source-cue" @onclick="() => SeekSourceCaptionAsync(cue)" title="Seek to this caption"><time>@SourceClock(cue.Start)</time><span>@cue.Text</span></button><button class="source-copy" @onclick="() => CopySourceCaptionAsync(cue)" disabled="@_busy" title="Copy this caption to the output; selects a clip around it when outside the current clip">Copy →</button></div> }</div>
+		<div class="transcript-pages"><button disabled="@(_sourcePage == 0)" @onclick="() => _sourcePage--">Previous</button><span>@MatchingSourceCaptions.Count() matches · @(_sourcePage + 1) / @SourcePageCount</span><button disabled="@(_sourcePage + 1 >= SourcePageCount)" @onclick="() => _sourcePage++">Next</button></div>
+	}
+</section></section>
+		<div class="output-column"><div class="preview-half output-half" data-timeline="video"><h3>Output preview</h3><div class="preview-row"><div class="preview-media"><div class="preview-stage output-stage @(!_inClip ? "outside-clip" : "")" style="@StageStyle">
 				<video id="output-player" class="output-player" muted playsinline preload="auto"></video>
 				@if (_video is not null && !_outputReady) { <span class="preview-loading">@(_previewFailure ?? "Preparing output preview… You can select the clip range now.")</span> }
 				<div class="caption-overlay" aria-live="off">
@@ -88,26 +96,18 @@
 					}
 				}
 				</div>
-			</div></div><div class="preview-tools output-tools">			<div class="playback"><PDButton IsEnabled="@(_video is not null && !_busy)" Click="PreviewAsync">▷ Preview clip</PDButton><span>Source @SourceClock(_sourceTime) @if (_timeline is not null) { <span>· frame @_timeline.Find(_sourceTime + 1e-7)</span> } · Clip @(_inClip ? Time(_playhead) : "—") <span class="muted">/ @Time(Duration)</span></span><label class="outline-toggle"><input type="checkbox" @bind="ShowGuides" /> Position guides</label></div></div></div><div class="timeline output-timeline"><label for="output-scrubber">CLIP PLAYHEAD <span>@SourceClock(_playhead) · frame @OutputFrame / @ClipFrameCount</span></label><input id="output-scrubber" aria-label="Output clip playhead" type="range" min="1" max="@Math.Max(1, ClipFrameCount)" step="1" value="@OutputFrame" @oninput="ScrubOutputAsync" disabled="@(_timeline is null || _busy)" /></div></div>
-			</div>
-			@if (_video is not null) { <div class="video-title">@_video.Title</div> }
-		</section>
+			</div></div><div class="preview-tools output-tools">			<div class="playback"><PDButton IsEnabled="@(_video is not null && !_busy)" Click="PreviewAsync">▷ Preview clip</PDButton><span>Clip @(_inClip ? SourceClock(_playhead) : "—") <span class="muted">/ @SourceClock(Duration)</span></span><label class="outline-toggle"><input type="checkbox" @bind="ShowGuides" /> Position guides</label></div></div></div><div class="timeline output-timeline"><label for="output-scrubber">CLIP PLAYHEAD <span>@SourceClock(_playhead) · frame @OutputFrame / @ClipFrameCount</span></label><input id="output-scrubber" aria-label="Output clip playhead" type="range" min="1" max="@Math.Max(1, ClipFrameCount)" step="1" value="@OutputFrame" @oninput="ScrubOutputAsync" disabled="@(_timeline is null || _busy)" /></div></div>
 		<section class="panel captions-panel" data-timeline="caption">
 			<div class="panel-heading"><h2><span class="step">02</span> Say it your way</h2><span class="count">@_captions.Count captions</span></div>
 			<div class="caption-actions"><PDButton CssClass="subtle" IsEnabled="@(_video is not null && !_busy)" Click="AddCaptionAsync">＋ Add caption</PDButton><span class="muted">No caption limit</span></div>
 			<div class="caption-actions"><PDButton IsEnabled="@(_captions.Count > 0 && !_busy)" Click="SelectAllCaptions">Select all</PDButton><PDButton IsEnabled="@(_selectedIds.Count > 0 && !_busy)" Click="ClearCaptionSelection">Clear selection</PDButton><span class="muted">@_selectedIds.Count selected</span></div>
-			@if (_video?.Tracks.Count > 0)
-			{
-				<div class="import-bar"><label for="track">Start with YouTube captions</label><div><select id="track" @bind="_trackIndex" disabled="@_busy">@for (var index = 0; index < _video.Tracks.Count; index++) { var track = _video.Tracks[index]; <option value="@index">@track.Name @(track.Automatic ? "(automatic)" : "(creator)")</option> }</select><PDButton IsEnabled="@(!_busy)" Click="ImportAsync">Import</PDButton></div><small>Appends captions from this clip. Edit their words and timing below.</small></div>
-			}
-			else if (_video is not null) { <p class="help inset">No existing caption tracks are available for this video.</p> }
 			<div class="caption-table-wrap"><table class="caption-table"><thead><tr><th>Caption</th><th>Time (s)</th><th>Position</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
 				@foreach (var caption in VisibleCaptions)
 				{
 					<tr @key="caption.Id" class="@(_selectedIds.Contains(caption.Id) ? "active" : "")"><td><input type="checkbox" class="caption-checkbox" aria-label="Select caption for styling" checked="@_selectedIds.Contains(caption.Id)" @onchange="args => ToggleCaption(caption, args)" disabled="@_busy" /><button class="caption-select" @onclick="() => SelectAsync(caption)"><span>@caption.DisplayText</span><small>@caption.FontSize px · @(caption.DropShadow ? "Shadow" : "No shadow")</small></button></td><td class="time-cell">@Time(caption.Start)<br /><span class="muted">@Time(caption.End)</span></td><td><span class="position-badge">@caption.Position</span></td><td><button class="icon-button" aria-label="Remove caption" title="Remove caption" disabled="@_busy" @onclick="() => RemoveCaption(caption)">×</button></td></tr>
 				}
 			</tbody></table>
-			@if (_captions.Count == 0) { <div class="empty-captions"><span>“ ”</span><h3>The words are yours.</h3><p>Add a caption or import a video's existing captions.<br />A few words can change everything.</p></div> }
+			@if (_captions.Count == 0) { <div class="empty-captions"><span>“ ”</span><h3>The words are yours.</h3><p>Add a caption or copy source captions from the left.<br />A few words can change everything.</p></div> }
 			</div>
 			<div class="caption-pages"><button @onclick="PreviousCaptionPage" disabled="@(CurrentCaptionPage == 0)">Previous</button><span>Page @(CurrentCaptionPage + 1) / @CaptionPageCount</span><button @onclick="NextCaptionPage" disabled="@(CurrentCaptionPage + 1 >= CaptionPageCount)">Next</button></div>
 			<div class="caption-edit appearance-edit">
@@ -123,9 +123,9 @@
 			@if (_selected is not null)
 			{
 				<div class="caption-edit" @key="_selected.Id"><label for="caption-text">Caption text</label><textarea id="caption-text" rows="2" @bind="_selected.Text" @bind:event="oninput" disabled="@_busy" placeholder="Make it memorable…"></textarea>
-					<div class="timeline caption-timeline" data-timeline="caption">
+					<div class="timeline caption-timeline" data-timeline="caption" title="Inclusive, clip-relative frames. Select In/Out, then use arrows for one frame or Shift+arrows for ten. I/O mark the current frame.">
 					@if (_timeline is not null) {
-						<div class="timeline-heading"><span>CAPTION FRAMES · INCLUSIVE</span><span>Clip time · [ / ] In/Out · ←/→ 1 · Shift 10</span></div>
+						<div class="timeline-heading"><span>CAPTION FRAMES · INCLUSIVE</span><span title="See Help for frame controls and shortcuts">Clip time ⓘ</span></div>
 						<div id="caption-range" class="range-wrap selected-@_selectedCaptionHandle" data-min="1" data-max="@ClipFrameCount" data-in="@CaptionInFrame" data-out="@CaptionOutFrame" role="group" aria-label="Selected caption @_selectedCaptionHandle boundary"><PDRange Range="CaptionFrames" RangeChanged="CaptionFramesChangedAsync" Min="1" Max="@Math.Max(2, ClipFrameCount)" MinGap="0" Step="1" Width="_captionWidth" Height="16" IsEnabled="@(!_busy && ClipFrameCount > 1)" /></div>
 						<div class="frame-fields"><label class="@(_selectedCaptionHandle == "in" ? "selected" : "")"><button @onclick='() => SelectCaptionHandle("in")' aria-pressed='@(_selectedCaptionHandle == "in")'>In</button><input aria-label="Caption In frame number" type="number" min="1" max="@ClipFrameCount" step="1" value="@CaptionInFrame" @onchange="CaptionInChangedAsync" @onfocus='() => SelectCaptionHandle("in")' disabled="@_busy" /><span>@SourceClock(CaptionFrameTime(CaptionInFrame))</span></label><label class="@(_selectedCaptionHandle == "out" ? "selected" : "")"><button @onclick='() => SelectCaptionHandle("out")' aria-pressed='@(_selectedCaptionHandle == "out")'>Out</button><input aria-label="Caption Out frame number inclusive" type="number" min="1" max="@ClipFrameCount" step="1" value="@CaptionOutFrame" @onchange="CaptionOutChangedAsync" @onfocus='() => SelectCaptionHandle("out")' disabled="@_busy" /><span>@SourceClock(CaptionFrameTime(CaptionOutFrame))</span></label></div>
 					} else {
@@ -140,6 +140,8 @@
 	@if (_busy) { <div class="processing" role="status"><span class="spinner"></span><div>@_activity @if (!string.IsNullOrEmpty(_renderStage)) { <div class="render-progress"><label for="render-progress">@_renderStage @(_renderPercent.HasValue ? $"{_renderPercent:0}%" : "")</label><progress id="render-progress" max="100" value="@_renderPercent" aria-label="Rendering progress"></progress></div> }</div><button class="text-button" @onclick="Cancel">Cancel</button></div> }
 	@if (_download is not null) { <section class="result panel"><div><h2>Your moment, on repeat.</h2><a class="download-link" href="@_download" download="@($"panoramic-meme.{_downloadFormat.ToString().ToLowerInvariant()}")">Download @FormatName(_downloadFormat) ↓</a><p class="help">@_downloadSize. The download stays available until you leave this page or make another GIF.</p></div>@if (_downloadFormat == MemeOutputFormat.Mp4) { <video src="@_download" controls playsinline aria-label="Your generated captioned MP4"></video> } else { <img src="@_download" alt="Your generated captioned animation" @onerror="() => _downloadPreviewError = true" />@if (_downloadPreviewError) { <p>This browser cannot display this exported format. Download the file to view it in a compatible viewer.</p> } }</section> }
 	</div>
+	</div>
+<section class="panel help-workspace" aria-label="Editor help"><h2>How to make your clip</h2><details open><summary>Find a moment in a long video</summary><p>Open Transcript on mobile, or use Source captions on the left. Search a phrase such as “One does not”, select the matching caption rows, and use Set In and Set Out to mark the first and last selected captions. Copy selected adds those words with their clip-relative timing to the editor on the right. Edit the words there—for example, change “Mordor” to “Ben and Jerrys”.</p></details><details><summary>Frames and keyboard shortcuts</summary><p>In and Out are inclusive, one-based source frames. The Video Frames track selects up to 30 seconds. Clip Playhead scrubs within that selection. Caption frames start at one inside the selected clip. Click the video or caption In/Out control: [ and ] select a boundary; ←/→ move one frame, Shift+←/→ move ten. I/O set marks at the playhead. Shortcuts leave text editing and browser shortcuts alone.</p></details><details><summary>Playback and saved work</summary><p>Preview clip stops on its last frame. Scrubbing the source outside the clip makes the output black. Work autosaves in this browser. Project &amp; sessions lets you resume a session or import/export JSON. Local video files must be reconnected when you resume.</p></details><details><summary>Caption style and export</summary><p>Style changes can apply to selected captions or all captions, and can be saved as your default. Export retains the source aspect ratio. Set a size target, or use zero for unlimited size. Rendering stays on your device.</p></details></section>
 	</div>
 
 </main>

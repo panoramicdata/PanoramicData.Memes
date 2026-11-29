@@ -10,7 +10,7 @@ This is a non-packable web application. CI-08's NuGet Trusted Publishing workflo
 
 - Build and Codacy parity: zero warnings and errors.
 - 66 C# validation and component tests pass, with none skipped.
-- 22 JavaScript/WebAssembly tests pass, including real single-thread FFmpeg WASM GIF, H.264 MP4, animated WebP and animated PNG conversions plus the exact JPEG XL worker pipeline verified by an independent libjxl decoder, synchronised preview boundary checks and companion installation detection, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
+- 25 JavaScript/WebAssembly tests pass, including real single-thread FFmpeg WASM GIF, H.264 MP4, animated WebP and animated PNG conversions plus the exact JPEG XL worker pipeline verified by an independent libjxl decoder, synchronised preview boundary checks and companion installation detection, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
 - The Microsoft collector uses the organisation's shared exclusions in coverage.config, including compiler-generated code and async state machines. Live retrieval and encoding checks are separate from that figure.
 - The exact extension retrieval configuration downloaded both public example videos with credentials omitted and player-script retrieval disabled: WboggjN_G-4, 2,703,954 bytes, 480 by 272, no captions; 3TNpOD6bov8, 17,682,876 bytes, 640 by 360, one English automatic track.
 - The captioned video's JSON3 subtitle file was retrieved successfully. The same WebAssembly core encoded its selected captions into a 5-second 320-by-180 GIF, 902,233 bytes.
@@ -49,9 +49,9 @@ Pages artifact readiness checks inspect the actual artifact ID and byte size, ra
 
 The viewport workspace uses Bootstrap 5.3.9. Source frame-number mapping is tested with variable presentation timestamps, inclusive same-frame intervals, cap enforcement and invalid long frames. Component tests cover frame inputs, selected handle state, mark buttons and nudging; keyboard tests cover bracket selection and one/ten-frame steps. Caption and session lists use pagination instead of page scrolling.
 
-Set `MEMES_RENDER_FIXTURES` to an absolute output directory before running the managed suite to export raw rendered workspace markup for five viewport sizes and all six modes. For verification, these fixtures were wrapped with the application CSS and rendered using the shared screenshot skill; the fixtures use placeholder media and do not claim a live YouTube playback test. Visual checks caught and fixed inherited grid alignment, mobile minimum track width and the old caption-table height cap.
+Set `MEMES_RENDER_FIXTURES` to an absolute output directory before running the managed suite to export raw rendered workspace markup for five viewport sizes and all eight modes. For verification, these fixtures were wrapped with the application CSS and rendered using the shared screenshot skill; the fixtures use placeholder media and do not claim a live YouTube playback test. Visual checks caught and fixed inherited grid alignment, mobile minimum track width and the old caption-table height cap.
 
-Viewport tests cover 1920×1080, 1366×768, 390×844, 320×568 and 740×360 across Source, Output, Clip, Captions, Style and Export modes. Checks include visible control bounds and table overflow. Source video regions use placeholders in this offline layout check. Selected clip boundary and workflow mode are included in session autosave and JSON projects.
+Viewport tests cover 1920×1080, 1366×768, 390×844, 320×568 and 740×360 across Source, Transcript, Output, Clip, Captions, Style, Export and Help modes. Checks include visible control bounds and table overflow. Source video regions use placeholders in this offline layout check. Selected clip boundary and workflow mode are included in session autosave and JSON projects.
 
 
 ## Media and caption frame timelines
@@ -59,3 +59,10 @@ Viewport tests cover 1920×1080, 1366×768, 390×844, 320×568 and 740×360 acro
 Video Frames sits directly beneath the source at half the previous track height; desktop frame and playback tools occupy columns beside each preview. The output clip playhead seeks exact source timestamps within the inclusive clip. Caption timing uses one-based clip-relative source frames and an inclusive Out frame, with exact exclusive timestamps retained for rendering and JSON. The focused video or caption panel scopes I/O, bracket selection and one/ten-frame arrow shortcuts; text editing remains unaffected.
 
 The component test uses a non-zero clip start and variable frame durations to verify output seeking, caption-only range changes, boundary clamping, inclusive same-frame intervals and autosaved timestamps. The browser shortcut test verifies that caption steps never call video-boundary operations.
+
+
+## Transcript discovery and playback completion
+
+The source video and full-track searchable transcript occupy the left column; the synchronised output preview and editable captions occupy the right. Both sets of media tools sit to the left of their video, and timelines sit underneath. Source selections survive filtering and paging: set In from the earliest selected cue, Out from the latest, and copy selected cues as independent clip-relative captions. The component scenario searches two cues twenty minutes into an hour-long video, marks their interval, copies both and edits Mordor to Ben and Jerrys without changing the source.
+
+All 68 managed tests and 25 browser-code tests pass. Completion chooses the last frame strictly before the exclusive Out timestamp, pauses/seeks there, and tolerates the asynchronous YouTube seek acknowledgement. A later manual scrub outside the clip still makes the output black. The regression test caught a timestamp-tolerance error that initially selected the next frame at Out. Forty offline viewport/mode combinations and editing-keyboard checks pass; media placeholders are used for layout verification.

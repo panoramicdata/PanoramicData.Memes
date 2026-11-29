@@ -157,6 +157,7 @@ public partial class Editor
 		Url = string.IsNullOrEmpty(project.SourceInput) ? project.SourceUrl : project.SourceInput;
 		_range = new NumericRange(project.Start, project.End);
 		_previousStart = project.Start;
+		ResetSourceCaptions();
 		_captions.Clear();
 		_captions.AddRange(project.Captions);
 		_selectedIds.Clear();

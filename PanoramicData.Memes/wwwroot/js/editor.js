@@ -9,7 +9,7 @@ import {
 	ignoreTimelineKey,
 } from "./timeline-keys.js";
 import { companion } from "./companion.js";
-import { syncPreview } from "./preview.js";
+import { syncPreview, finalClipFrame, completionPosition } from "./preview.js";
 import { frameAt } from "./frames.js";
 import { createYouTubePlayer, youtubePosition } from "./youtube.js";
 export { checkCompanion } from "./companion.js";
@@ -43,6 +43,7 @@ let rangeStart = 0;
 let cuedStart = 0;
 let rangeEnd = 5;
 let looping = false;
+let completionSeek;
 let downloadUrl;
 let resizeObserver;
 let mutationObserver;
@@ -331,25 +332,38 @@ export function currentFrame() {
 }
 
 export function markRange(start, end) {
+	completionSeek = undefined;
 	rangeStart = start;
 	rangeEnd = end;
 	looping = false;
 	tick();
 }
 
+function sourcePlaying() {
+	return localVideo ? !localVideo.paused : player?.getPlayerState?.() === 1;
+}
+
+function finishPreview() {
+	const time = finalClipFrame(sourceFrames, rangeStart, rangeEnd);
+	seek(time);
+	completionSeek = { target: time, until: performance.now() + 1500 };
+	return time;
+}
+
 function tick() {
-	const time = localVideo
+	const actual = localVideo
 		? localVideo.currentTime
 		: youtubePosition(player, cuedStart);
-	if (!Number.isFinite(time)) return;
-	if (looping && time >= rangeEnd) {
-		looping = false;
-		if (localVideo) localVideo.pause();
-		else player.pauseVideo();
-	}
-	const playing = localVideo
-		? !localVideo.paused
-		: player?.getPlayerState?.() === 1;
+	if (!Number.isFinite(actual)) return;
+	const position = completionPosition(
+		completionSeek,
+		actual,
+		performance.now(),
+	);
+	completionSeek = position.pending;
+	const time =
+		looping && position.time >= rangeEnd ? finishPreview() : position.time;
+	const playing = !completionSeek && sourcePlaying();
 	if (outputVideo)
 		syncPreview(outputVideo, time, rangeStart, rangeEnd, playing);
 	reference
@@ -372,6 +386,7 @@ export function pauseSource() {
 }
 
 export function resetSource() {
+	completionSeek = undefined;
 	sourceFrames = undefined;
 	sourceGeneration++;
 	pauseSource();
@@ -397,6 +412,7 @@ export function resetSource() {
 }
 
 export function seek(seconds) {
+	completionSeek = undefined;
 	looping = false;
 	cuedStart = seconds;
 	if (localVideo) {
@@ -409,6 +425,7 @@ export function seek(seconds) {
 }
 
 export function preview(start, end) {
+	completionSeek = undefined;
 	cuedStart = start;
 	rangeStart = start;
 	rangeEnd = end;

@@ -24,3 +24,22 @@ function alignOutput(video, seconds, playing) {
 		video.currentTime = seconds;
 	if (playing && video.paused) video.play().catch(() => video.pause());
 }
+
+export function finalClipFrame(frames, start, end) {
+	if (!frames?.length) return Math.max(start, end - 1 / 30);
+	let low = 0;
+	let high = frames.length - 1;
+	while (low < high) {
+		const middle = Math.ceil((low + high) / 2);
+		if (frames[middle].start < end) low = middle;
+		else high = middle - 1;
+	}
+	return frames[low].start;
+}
+
+export function completionPosition(pending, actual, now) {
+	if (!pending) return { time: actual };
+	if (Math.abs(actual - pending.target) < 0.000001 || now >= pending.until)
+		return { time: actual };
+	return { time: pending.target, pending };
+}

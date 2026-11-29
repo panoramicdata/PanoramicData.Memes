@@ -26,7 +26,8 @@ public partial class Editor
 			_workspaceMode = width > 780 && height > 800 ? "captions" : "source";
 			_workspaceSized = true;
 		}
-		_captionPageSize = Math.Clamp((int)((height - 520) / 44), 1, 24);
+		_captionPageSize = Math.Clamp((int)((width > 780 ? height / 2 - 400 : height - 520) / 44), 1, 24);
+		_sourcePageSize = Math.Clamp((int)(((width > 780 ? height / 2 : height) - 290) / 44), 1, 24);
 		var selectedIndex = _selected is null ? -1 : _captions.IndexOf(_selected);
 		if (selectedIndex >= 0)
 		{

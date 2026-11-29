@@ -27,6 +27,7 @@ public partial class Editor
 		try
 		{
 			await _module!.InvokeVoidAsync("load", video, _reference, _range.Start, _range.End).ConfigureAwait(true);
+			await LoadSourceCaptionsAsync().ConfigureAwait(true);
 		}
 		catch (JSException exception)
 		{

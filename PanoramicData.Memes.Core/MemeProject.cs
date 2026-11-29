@@ -3,7 +3,7 @@ namespace PanoramicData.Memes.Core;
 /// <summary>Portable editing state. Media bytes and credentials are never included.</summary>
 public sealed class MemeProject
 {
-	private static readonly HashSet<string> WorkspaceModes = ["source", "output", "clip", "captions", "style", "export"];
+	private static readonly HashSet<string> WorkspaceModes = ["source", "output", "clip", "captions", "style", "export", "transcript", "help"];
 	/// <summary>Gets or sets the selected inclusive clip boundary.</summary>
 	public string SelectedClipHandle { get; set; } = "in";
 	/// <summary>Gets or sets the editor mode, or null for legacy projects.</summary>

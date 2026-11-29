@@ -45,8 +45,8 @@ export function initialiseWorkspace(reference) {
 		);
 	};
 	previews = new ResizeObserver(fitPreviews);
-	for (const half of document.querySelectorAll(".preview-half"))
-		previews.observe(half);
+	for (const media of document.querySelectorAll(".preview-media"))
+		previews.observe(media);
 	window.addEventListener("resize", viewportHandler);
 	window.visualViewport?.addEventListener("resize", viewportHandler);
 	viewportHandler();
