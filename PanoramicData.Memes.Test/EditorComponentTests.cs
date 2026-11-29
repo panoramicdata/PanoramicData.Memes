@@ -11,10 +11,92 @@ namespace PanoramicData.Memes.Test;
 public sealed class EditorComponentTests
 {
 	[Fact]
+	public async Task SourceTransportRepeatSettingsAndNamedProjectSavesAreIndependent()
+	{
+		using var context = Context(false, fixture: new SourceFixture(Sessions: [new MemeSessionSummary(Guid.NewGuid(), "Previous edit", DateTimeOffset.UtcNow)]));
+		var editor = Load(context);
+		editor.WaitForElement(".change-video");
+		editor.Find(".workspace-modes button").TextContent.Should().Be("Projects");
+		editor.Find("input[aria-label='Clip start seconds']").Change("10");
+		editor.Find(".source-video-start").Click();
+		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(0.0);
+		editor.Find(".source-clip-start").Click();
+		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(10.0);
+		editor.Find(".playback button").Click();
+		context.JSInterop.Invocations["preview"].Last().Arguments[2].Should().Be(false);
+		editor.Find("#preview-loop").Change(true);
+		editor.Find(".playback button").Click();
+		context.JSInterop.Invocations["preview"].Last().Arguments[2].Should().Be(true);
+		editor.Find("#export-loop").HasAttribute("checked").Should().BeTrue();
+		editor.Find("#export-loop").Change(false);
+		editor.Find("#output-interpolation").Change("Motion");
+		editor.Find(".workspace-modes .mode-projects").Click();
+		editor.WaitForElement(".projects-workspace .session-history");
+		editor.Find(".session-row").TextContent.Should().Contain("Previous edit");
+		editor.Find("#session-name").Input("Mordor edit");
+		editor.Find(".save-session").Click();
+		editor.WaitForAssertion(() => {
+			var save = context.JSInterop.Invocations["saveSession"].Last();
+			save.Arguments[1].Should().Be("Mordor edit");
+			var project = JsonSerializer.Deserialize<MemeProject>((string)save.Arguments[2]!, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+			project.Name.Should().Be("Mordor edit");
+			project.Interpolation.Should().Be(FrameInterpolation.Motion);
+			project.Loop.Should().BeFalse();
+			project.PreviewLoop.Should().BeTrue();
+		});
+		await editor.InvokeAsync(() => editor.Instance.PlaybackStateChanged(11, true));
+		editor.Find(".source-play-toggle").TextContent.Should().Be("Pause");
+	}
+
+	[Fact]
+	public async Task PresetComparisonUsesTheCurrentFrameAndCanApplyItsSettings()
+	{
+		using var context = Context(false);
+		var editor = Load(context);
+		editor.WaitForElement(".change-video");
+		await editor.InvokeAsync(() => editor.Instance.SourceFramesReady(new SourceFrameMetadata("WboggjN_G-4", 101, 25, 0.04)));
+		editor.Find(".mark-in").Click();
+		editor.Find(".mark-out").Click();
+		editor.Find(".caption-actions button").Click();
+		await editor.InvokeAsync(() => editor.Instance.OutputPreviewReady());
+		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(12.04));
+		editor.Find(".render-preset-frames").Click();
+		editor.WaitForElement(".apply-preset");
+		var requests = (PresetRender[])context.JSInterop.Invocations["renderPresetSamples"].Single().Arguments[0]!;
+		requests.Should().HaveCount(4);
+		requests.Should().AllSatisfy(preset => { preset.Request.Start.Should().BeApproximately(12.04, 1e-9); preset.Request.End.Should().BeApproximately(12.08, 1e-9); preset.Request.Loop.Should().BeFalse(); });
+		requests[0].Subtitles.Should().Contain("YOUR CAPTION HERE");
+		await WriteExportFixturesAsync(editor);
+		editor.FindAll(".preset-card").Single(card => card.QuerySelector("h3")!.TextContent == "Balanced").QuerySelector(".apply-preset")!.Click();
+		editor.Find("#output-interpolation").GetAttribute("value").Should().Be("Blend");
+	}
+
+	private static async Task WriteExportFixturesAsync(IRenderedComponent<Editor> editor)
+	{
+		var output = Environment.GetEnvironmentVariable("MEMES_RENDER_FIXTURES");
+		if (string.IsNullOrEmpty(output)) { return; }
+		editor.Find(".workspace-modes .mode-export").Click();
+		editor.Find(".export-settings").Click();
+		editor.Find(".generate-button").Click();
+		editor.WaitForElement(".download-link");
+		foreach (var size in new[] { (1920, 1080), (1366, 768), (390, 844), (320, 568), (740, 360) })
+		{
+			await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(size.Item2, size.Item1));
+			foreach (var view in new[] { "settings", "compare", "result" })
+			{
+				editor.Find(".workspace-modes .mode-export").Click();
+				editor.Find(".export-" + view).Click();
+				await File.WriteAllTextAsync(Path.Combine(output, size.Item1 + "-export-" + view + ".html"), editor.Markup);
+			}
+		}
+		editor.Find(".export-compare").Click();
+	}
+
+	[Fact]
 	public async Task TranscriptFollowsThePlayheadAndSupportsClipScopeWithoutRestrictingGlobalSearch()
 	{
 		var transcript = JsonSerializer.Serialize(new { events = Enumerable.Range(0, 50).Select(index => new { tStartMs = index * 2000, dDurationMs = 1500, segs = new[] { new { utf8 = "Cue number " + index } } }) });
-		using var context = Context(true, transcriptJson: transcript);
+		using var context = Context(true, fixture: new SourceFixture(transcript));
 		var editor = Load(context);
 		editor.WaitForElement(".source-cue");
 		await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(1080, 1920));
@@ -46,7 +128,7 @@ public sealed class EditorComponentTests
 	public void LongVideoTranscriptSearchCanMarkTwoCuesAndCopyEditableTimedCaptions()
 	{
 		const string json = """{"events":[{"tStartMs":1200000,"dDurationMs":1000,"segs":[{"utf8":"One does not"}]},{"tStartMs":1201000,"dDurationMs":2000,"segs":[{"utf8":"simply walk into Mordor"}]}]}""";
-		using var context = Context(true, transcriptJson: json, videoDuration: 3600);
+		using var context = Context(true, fixture: new SourceFixture(json, 3600));
 		var editor = Load(context);
 		editor.WaitForElement(".source-cue");
 		editor.FindAll(".caption-table tbody tr").Should().BeEmpty();
@@ -137,7 +219,7 @@ public sealed class EditorComponentTests
 	[Fact]
 	public async Task FrameRangeUsesInclusiveNumbersAndKeepsTheChangedHandleSelected()
 	{
-		using var context = Context(true, transcriptJson: JsonSerializer.Serialize(new { events = Enumerable.Range(0, 50).Select(index => new { tStartMs = index * 2000, dDurationMs = 1500, segs = new[] { new { utf8 = "Find this source caption " + index } } }) }));
+		using var context = Context(true, fixture: new SourceFixture(JsonSerializer.Serialize(new { events = Enumerable.Range(0, 50).Select(index => new { tStartMs = index * 2000, dDurationMs = 1500, segs = new[] { new { utf8 = "Find this source caption " + index } } }) })));
 		var editor = Load(context);
 		editor.WaitForElement(".change-video");
 		var frames = Enumerable.Range(0, 2525).Select(index => new SourceFrame(index / 25.0, (index + 1) / 25.0)).ToArray();
@@ -177,7 +259,7 @@ public sealed class EditorComponentTests
 		{
 			await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(size.Item2, size.Item1));
 			while (!editor.Find(".caption-pages button").HasAttribute("disabled")) { editor.Find(".caption-pages button").Click(); }
-			foreach (var mode in new[] { "source", "transcript", "output", "clip", "captions", "style", "export", "help" })
+			foreach (var mode in new[] { "projects", "source", "transcript", "output", "clip", "captions", "style", "export", "help" })
 			{
 			editor.Find(".workspace-modes .mode-" + mode).Click();
 			await File.WriteAllTextAsync(Path.Combine(output, size.Item1 + "-" + mode + ".html"), editor.Markup);
@@ -415,7 +497,7 @@ public sealed class EditorComponentTests
 	{
 		using var context = Context(false);
 		var editor = context.Render<Editor>();
-		editor.Find("h1").TextContent.Should().Be("Make it a GIF.");
+		editor.Find("h1").TextContent.Should().Be("Video meme editor");
 		editor.Find(".generate-button").HasAttribute("disabled").Should().BeTrue();
 		editor.Find(".empty-captions").TextContent.Should().Contain("Add a caption");
 	}
@@ -476,8 +558,11 @@ public sealed class EditorComponentTests
 		return editor;
 	}
 
-	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null, Action? onPlayerLoad = null, string? transcriptJson = null, double videoDuration = 101)
+	private sealed record SourceFixture(string? Transcript = null, double Duration = 101, MemeSessionSummary[]? Sessions = null);
+
+	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null, Action? onPlayerLoad = null, SourceFixture? fixture = null)
 	{
+		fixture ??= new SourceFixture();
 		var context = new BunitContext();
 		context.JSInterop.Mode = JSRuntimeMode.Loose;
 		var module = context.JSInterop.SetupModule(_ => true);
@@ -486,11 +571,12 @@ public sealed class EditorComponentTests
 		module.Setup<bool>("checkCompanion", _ => true).SetResult(installed);
 		module.Setup<string?>("getCaptionDefaults", _ => true).SetResult(savedDefaults);
 		module.Setup<SavedMemeSession?>("getActiveSession", _ => true).SetResult(savedSession);
-		module.Setup<MemeSessionSummary[]>("listSessions", _ => true).SetResult([]);
+		module.Setup<MemeSessionSummary[]>("listSessions", _ => true).SetResult(fixture.Sessions ?? []);
 		module.Setup<SourceFrame>("currentFrame", _ => true).SetResult(new SourceFrame(12.04, 12.08));
+		module.Setup<PresetSample[]>("renderPresetSamples", _ => true).SetResult([new PresetSample("Small", "blob:small", 240, 12, 55, FrameInterpolation.None, MemeOutputFormat.Gif, 1200), new PresetSample("Balanced", "blob:preset", 480, 24, 80, FrameInterpolation.Blend, MemeOutputFormat.Gif, 2500), new PresetSample("High", "blob:high", 720, 60, 95, FrameInterpolation.Motion, MemeOutputFormat.Gif, 5000), new PresetSample("Current settings", "blob:current", 480, 15, 85, FrameInterpolation.None, MemeOutputFormat.Gif, 3000)]);
 		module.Setup<MediaDownload>("exportMedia", _ => true).SetResult(new MediaDownload("blob:test-download", 280000, 196, 7, 3));
-		module.Setup<VideoInfo>("getVideoInfo", _ => true).SetResult(new VideoInfo("WboggjN_G-4", "Video fixture", videoDuration, 480, 272, captioned ? [new CaptionTrack("en", "English", true)] : []));
-		module.Setup<string>("getCaptions", _ => true).SetResult(transcriptJson ?? "{\"events\":[{\"tStartMs\":0,\"dDurationMs\":2000,\"segs\":[{\"utf8\":\"Imported words\"}]}]}");
+		module.Setup<VideoInfo>("getVideoInfo", _ => true).SetResult(new VideoInfo("WboggjN_G-4", "Video fixture", fixture.Duration, 480, 272, captioned ? [new CaptionTrack("en", "English", true)] : []));
+		module.Setup<string>("getCaptions", _ => true).SetResult(fixture.Transcript ?? "{\"events\":[{\"tStartMs\":0,\"dDurationMs\":2000,\"segs\":[{\"utf8\":\"Imported words\"}]}]}");
 		context.Services.AddPanoramicDataBlazor();
 		return context;
 	}

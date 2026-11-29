@@ -43,6 +43,7 @@ let rangeStart = 0;
 let cuedStart = 0;
 let rangeEnd = 5;
 let looping = false;
+let repeatPreview = false;
 let completionSeek;
 let downloadUrl;
 let resizeObserver;
@@ -274,7 +275,7 @@ function sourceCallbacks(generation) {
 		},
 		state: (state) => {
 			if (generation === sourceGeneration && state === 0 && looping)
-				player?.seekTo(rangeStart, true);
+				endPreview();
 		},
 		error: (message) => report("SourcePlayerFailed", message),
 	};
@@ -350,6 +351,24 @@ function finishPreview() {
 	return time;
 }
 
+function endPreview() {
+	if (!repeatPreview) return finishPreview();
+	preview(rangeStart, rangeEnd, true);
+	return rangeStart;
+}
+
+export async function toggleSourcePlayback() {
+	if (sourcePlaying()) {
+		pauseSource();
+		return false;
+	}
+	looping = false;
+	completionSeek = undefined;
+	if (localVideo) await localVideo.play();
+	else player?.playVideo?.();
+	return true;
+}
+
 function tick() {
 	const actual = localVideo
 		? localVideo.currentTime
@@ -362,12 +381,12 @@ function tick() {
 	);
 	completionSeek = position.pending;
 	const time =
-		looping && position.time >= rangeEnd ? finishPreview() : position.time;
+		looping && position.time >= rangeEnd ? endPreview() : position.time;
 	const playing = !completionSeek && sourcePlaying();
 	if (outputVideo)
 		syncPreview(outputVideo, time, rangeStart, rangeEnd, playing);
 	reference
-		?.invokeMethodAsync("PlaybackChanged", time)
+		?.invokeMethodAsync("PlaybackStateChanged", time, playing)
 		.catch(() => clearInterval(timer));
 }
 
@@ -386,6 +405,7 @@ export function pauseSource() {
 }
 
 export function resetSource() {
+	releasePresetSamples();
 	completionSeek = undefined;
 	sourceFrames = undefined;
 	sourceGeneration++;
@@ -424,7 +444,8 @@ export function seek(seconds) {
 	player?.seekTo?.(seconds, true);
 }
 
-export function preview(start, end) {
+export function preview(start, end, repeat = false) {
+	repeatPreview = repeat;
 	completionSeek = undefined;
 	cuedStart = start;
 	rangeStart = start;
@@ -479,6 +500,7 @@ export function cancel() {
 }
 
 export function dispose() {
+	releasePresetSamples();
 	disposeWorkspace();
 	sourceGeneration++;
 	disposeEncoding();
@@ -498,4 +520,54 @@ export function dispose() {
 	player = undefined;
 	reference = undefined;
 	if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+}
+
+export function setPreviewLoop(value) {
+	repeatPreview = !!value;
+}
+
+let presetUrls = [];
+function releasePresetSamples() {
+	for (const url of presetUrls) URL.revokeObjectURL(url);
+	presetUrls = [];
+}
+
+export async function renderPresetSamples(presets, video) {
+	const urls = [];
+	const results = [];
+	try {
+		for (const preset of presets) {
+			const result = await renderMedia(
+				preset.request,
+				video,
+				preset.subtitles,
+				(percent, stage) =>
+					reference
+						.invokeMethodAsync(
+							"RenderProgress",
+							percent,
+							preset.name + ": " + stage,
+						)
+						.catch(() => cancelEncoding()),
+			);
+			const url = URL.createObjectURL(result.blob);
+			urls.push(url);
+			results.push({
+				name: preset.name,
+				url,
+				width: result.width,
+				framesPerSecond: result.framesPerSecond,
+				quality: preset.request.quality,
+				interpolation: preset.presetInterpolation,
+				format: preset.request.format,
+				size: result.blob.size,
+			});
+		}
+	} catch (error) {
+		for (const url of urls) URL.revokeObjectURL(url);
+		throw error;
+	}
+	releasePresetSamples();
+	presetUrls = urls;
+	return results;
 }

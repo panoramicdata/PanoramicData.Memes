@@ -18,6 +18,9 @@ for (const name of [
 ])
 	await cp(`temp/jxl-codec/${name}`, `${jxl}/${name}`, { recursive: true });
 
+await cp("temp/jxl-codec/encoder.js", `${jxl}/encoder-loops1.js`);
+await cp("temp/jxl-codec/encoder.wasm", `${jxl}/encoder-loops1.wasm`);
+
 const vendor = "PanoramicData.Memes/wwwroot/vendor/ffmpeg";
 await mkdir(vendor, { recursive: true });
 await cp("node_modules/@ffmpeg/ffmpeg/dist/esm", `${vendor}/wrapper`, {

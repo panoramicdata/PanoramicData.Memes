@@ -45,6 +45,13 @@ test("restored YouTube embeds retain a visible iframe and cue a poster without a
 		new URL(host.frame.src).searchParams.get("origin"),
 		location.origin,
 	);
+	for (const [key, value] of [
+		["controls", "0"],
+		["disablekb", "1"],
+		["fs", "0"],
+		["iv_load_policy", "3"],
+	])
+		assert.equal(new URL(host.frame.src).searchParams.get(key), value);
 	assert.equal(host.frame.referrerPolicy, "strict-origin-when-cross-origin");
 	events.onReady({ target: instance });
 	assert.deepEqual(calls, [{ videoId: "3TNpOD6bov8", startSeconds: 86.5 }]);

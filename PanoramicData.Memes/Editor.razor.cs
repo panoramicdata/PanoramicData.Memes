@@ -31,6 +31,10 @@ public partial class Editor
 	private int _trackIndex;
 	private int OutputWidth { get; set; } = 480;
 	private int FramesPerSecond { get; set; } = 15;
+	private FrameInterpolation Interpolation { get; set; }
+	private bool LoopExport { get; set; } = true;
+	private bool LoopPreview { get; set; }
+	private bool _sourceIsPlaying;
 	private int OutputQuality { get; set; } = 85;
 	private MemeOutputFormat _outputFormat;
 	private MemeOutputFormat OutputFormat { get => _outputFormat; set => _outputFormat = value; }
@@ -117,6 +121,7 @@ public partial class Editor
 			}
 			_awaitingLocalFile = false;
 			_video = video;
+			_sessionName = video.Title;
 			_choosingSource = false;
 			_outputReady = false;
 			_timeline = null;
@@ -182,6 +187,7 @@ public partial class Editor
 			_sessionId = Guid.NewGuid();
 		}
 		_video = video;
+		_sessionName = video.Title;
 		_choosingSource = false;
 		_outputReady = false;
 		_timeline = null;
@@ -290,19 +296,42 @@ public partial class Editor
 		}
 	}
 
+	private async Task ToggleSourcePlaybackAsync()
+	{
+		if (_busy || _module is null || _video is null) { return; }
+		_sourceIsPlaying = await _module.InvokeAsync<bool>("toggleSourcePlayback").ConfigureAwait(true);
+	}
+	private Task SourceVideoStartAsync() => SeekSourceAsync(0);
+	private Task SourceClipStartAsync() => SeekSourceAsync(_range.Start);
+	private async Task SeekSourceAsync(double time)
+	{
+		if (_busy || _video is null) { return; }
+		await InvokeBrowserAsync("seek", time).ConfigureAwait(true);
+		await PlaybackChanged(time).ConfigureAwait(true);
+	}
+
+	private Task PreviewLoopChangedAsync() => InvokeBrowserAsync("setPreviewLoop", LoopPreview).AsTask();
+
 	private async Task PreviewAsync()
 	{
 		if (_module is not null && !_busy && _video is not null)
 		{
-			await InvokeBrowserAsync("preview", _range.Start, _range.End).ConfigureAwait(true);
+			await InvokeBrowserAsync("preview", _range.Start, _range.End, LoopPreview).ConfigureAwait(true);
 		}
 	}
 
 	/// <summary>Updates the clip-relative preview playhead from the player.</summary>
 	[JSInvokable]
-	public Task PlaybackChanged(double seconds)
+	public Task PlaybackChanged(double seconds) => UpdatePlaybackAsync(seconds, false);
+
+	/// <summary>Updates the source playhead and transport state.</summary>
+	[JSInvokable]
+	public Task PlaybackStateChanged(double seconds, bool playing) => UpdatePlaybackAsync(seconds, playing);
+
+	private Task UpdatePlaybackAsync(double seconds, bool playing)
 	{
 		_sourceTime = seconds;
+		_sourceIsPlaying = playing;
 		FollowSourcePage();
 		_inClip = double.IsFinite(seconds) && seconds >= _range.Start && seconds < _range.End;
 		_playhead = _inClip ? seconds - _range.Start : 0;
@@ -344,10 +373,11 @@ public partial class Editor
 			_download = null;
 			_renderPercent = null;
 			_renderStage = "Preparing export";
-			var request = new MemeRequest { VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
+			var request = new MemeRequest { VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Interpolation = Interpolation, Loop = LoopExport, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
 			request.Validate();
 			var result = await InvokeExportAsync(request, token).ConfigureAwait(true);
 			_download = result.Url;
+			_exportView = "result";
 			_downloadFormat = OutputFormat;
 			_downloadPreviewError = false;
 			var target = request.MaxSizeMegabytes > 0 ? $" · target ≤ {request.MaxSizeMegabytes.ToString("0.##", CultureInfo.InvariantCulture)} MB" : " · unlimited size";

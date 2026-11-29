@@ -46,6 +46,7 @@ public partial class Editor
 	private List<Caption> SelectedSourceCaptions => [.. _sourceCaptions.Where(caption => _sourceSelection.Contains(caption.Id)).OrderBy(caption => caption.Start)];
 	private void ResetSourceCaptions()
 	{
+		ResetPresetSamples();
 		_sourceCaptions.Clear();
 		_sourceSelection.Clear();
 		_sourceSearch = string.Empty;

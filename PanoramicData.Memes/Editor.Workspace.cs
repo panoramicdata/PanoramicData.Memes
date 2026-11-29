@@ -14,7 +14,12 @@ public partial class Editor
 	private int CaptionPageCount => Math.Max(1, (_captions.Count + _captionPageSize - 1) / _captionPageSize);
 	private int CurrentCaptionPage => Math.Min(_captionPage, CaptionPageCount - 1);
 	private IEnumerable<Caption> VisibleCaptions => _captions.Skip(CurrentCaptionPage * _captionPageSize).Take(_captionPageSize);
-	private void SetWorkspaceMode(string mode) => _workspaceMode = mode;
+	private async Task SetWorkspaceModeAsync(string mode)
+	{
+		_workspaceMode = mode;
+		_workspaceSized = true;
+		if (mode == "projects" && _sessionsReady) { await ShowSessionsAsync().ConfigureAwait(true); }
+	}
 	private void PreviousCaptionPage() => _captionPage = Math.Max(0, CurrentCaptionPage - 1);
 	private void NextCaptionPage() => _captionPage = Math.Min(CaptionPageCount - 1, CurrentCaptionPage + 1);
 

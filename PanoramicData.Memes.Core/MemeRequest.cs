@@ -13,6 +13,10 @@ public sealed class MemeRequest
 	public int Width { get; set; } = 480;
 	/// <summary>Gets or sets frames per second.</summary>
 	public int FramesPerSecond { get; set; } = 15;
+	/// <summary>Gets or sets how new output frames are generated.</summary>
+	public FrameInterpolation Interpolation { get; set; }
+	/// <summary>Gets or sets whether animated exports repeat.</summary>
+	public bool Loop { get; set; } = true;
 	/// <summary>Gets or sets the output media format.</summary>
 	public MemeOutputFormat Format { get; set; }
 	/// <summary>Gets or sets quality for lossy codecs, from 1 to 100.</summary>
@@ -41,19 +45,21 @@ public sealed class MemeRequest
 		}
 	}
 
+	private bool SupportedOutput => Enum.IsDefined(Format) && Enum.IsDefined(Interpolation);
+
 	private void ValidateOutput()
 	{
 		if (Format is not (MemeOutputFormat.Gif or MemeOutputFormat.Apng) && Quality is < 1 or > 100)
 		{
 			throw new ArgumentException("Choose an export quality from 1 to 100.");
 		}
-		if (!Enum.IsDefined(Format))
+		if (!SupportedOutput)
 		{
 			throw new ArgumentException("Choose a supported export format.");
 		}
-		if (Width is < 64 or > 1920 || FramesPerSecond is < 1 or > 50)
+		if (Width is < 64 or > 1920 || FramesPerSecond is < 1 or > 60)
 		{
-			throw new ArgumentException("Choose a width from 64 to 1920 and a frame rate from 1 to 50.");
+			throw new ArgumentException("Choose a width from 64 to 1920 and a frame rate from 1 to 60.");
 		}
 		if (!double.IsFinite(MaxSizeMegabytes) || MaxSizeMegabytes < 0)
 		{
@@ -95,4 +101,15 @@ public enum MemeOutputFormat
 	Apng,
 	/// <summary>An animated JPEG XL image.</summary>
 	Jxl
+}
+
+/// <summary>Output frame generation strategies.</summary>
+public enum FrameInterpolation
+{
+	/// <summary>Repeat or drop existing frames.</summary>
+	None,
+	/// <summary>Blend adjacent source frames.</summary>
+	Blend,
+	/// <summary>Estimate motion to synthesise intermediate frames.</summary>
+	Motion
 }

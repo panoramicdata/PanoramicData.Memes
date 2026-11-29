@@ -9,9 +9,8 @@ globalThis.self = {
 	location: { href: "https://local.invalid/ffmpeg-core.js" },
 };
 globalThis.Worker = BrowserWorker;
-const { localSource, renderWithEngine, probeWithEngine } = await import(
-	"../PanoramicData.Memes/wwwroot/js/encoder.js"
-);
+const { localSource, renderWithEngine, probeWithEngine } =
+	await import("../PanoramicData.Memes/wwwroot/js/encoder.js");
 const subtitles =
 	"[Script Info]\nScriptType: v4.00+\nPlayResX: 480\nPlayResY: 270\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,DejaVu Sans,48,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,16,16,16,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:03.00,Default,,0,0,0,,SIZE TARGET TEST\n";
 
@@ -71,6 +70,7 @@ test("real WebAssembly GIF encoding respects two size targets across repeated wo
 	assert.equal(timeline.frameRate, 15);
 	await verifyAdditionalFormats(core);
 	await verifySingleFrame(core);
+	await verifyLoopMetadata(core);
 });
 
 async function verifyAdditionalFormats(core) {
@@ -99,10 +99,18 @@ async function verifyAdditionalFormats(core) {
 	}
 }
 
-async function verifyJxl(bytes) {
-	const { default: createDecoder } = await import(
-		"../temp/jxl-codec/inspect.js"
-	);
+async function verifyJxl(
+	bytes,
+	expected = {
+		frames: 15,
+		width: 160,
+		height: 90,
+		duration: 3,
+		loopCount: 0,
+	},
+) {
+	const { default: createDecoder } =
+		await import("../temp/jxl-codec/inspect.js");
 	const lines = [];
 	const decoder = await createDecoder({
 		wasmBinary: await readFile("temp/jxl-codec/inspect.wasm"),
@@ -113,10 +121,11 @@ async function verifyJxl(bytes) {
 	decoder.FS.writeFile("clip.jxl", bytes);
 	assert.equal(decoder.callMain(["clip.jxl"]) ?? 0, 0);
 	const info = JSON.parse(lines.find((line) => line.startsWith("{")));
-	assert.equal(info.frames, 15);
-	assert.equal(info.width, 160);
-	assert.equal(info.height, 90);
-	assert.equal(info.durationTicks / info.ticksPerSecond, 3);
+	assert.equal(info.frames, expected.frames);
+	assert.equal(info.width, expected.width);
+	assert.equal(info.height, expected.height);
+	assert.equal(info.durationTicks / info.ticksPerSecond, expected.duration);
+	assert.equal(info.loopCount, expected.loopCount);
 }
 
 async function createSource(core) {
@@ -191,4 +200,53 @@ async function verifySingleFrame(core) {
 		single.blob.size > 100,
 		"The inclusive last frame must produce a nonempty GIF",
 	);
+}
+
+async function verifyLoopMetadata(core) {
+	for (const format of [0, 2, 3, 4]) {
+		for (const loop of [true, false]) {
+			const result = await renderWithEngine(
+				adapter(core),
+				{
+					start: 0,
+					end: 1,
+					width: 64,
+					framesPerSecond: 3,
+					maxSizeMegabytes: 0,
+					quality: 85,
+					format,
+					loop,
+				},
+				{ id: "sizing-source", width: 480, height: 270 },
+				subtitles,
+			);
+			const bytes = new Uint8Array(await result.blob.arrayBuffer());
+			const buffer = Buffer.from(bytes);
+			const view = new DataView(
+				bytes.buffer,
+				bytes.byteOffset,
+				bytes.byteLength,
+			);
+			if (format === 0)
+				assert.equal(buffer.includes(Buffer.from("NETSCAPE2.0")), loop);
+			if (format === 2)
+				assert.equal(
+					view.getUint16(buffer.indexOf("ANIM") + 12, true),
+					loop ? 0 : 1,
+				);
+			if (format === 3)
+				assert.equal(
+					view.getUint32(buffer.indexOf("acTL") + 8, false),
+					loop ? 0 : 1,
+				);
+			if (format === 4)
+				await verifyJxl(bytes, {
+					frames: 3,
+					width: 64,
+					height: 36,
+					duration: 1,
+					loopCount: loop ? 0 : 1,
+				});
+		}
+	}
 }

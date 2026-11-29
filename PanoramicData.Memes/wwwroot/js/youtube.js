@@ -58,6 +58,10 @@ function createFrame(id, start) {
 	const url = new URL(`https://www.youtube.com/embed/${id}`);
 	url.search = new URLSearchParams({
 		enablejsapi: "1",
+		controls: "0",
+		disablekb: "1",
+		fs: "0",
+		iv_load_policy: "3",
 		origin: location.origin,
 		playsinline: "1",
 		rel: "0",

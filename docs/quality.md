@@ -9,8 +9,8 @@ This is a non-packable web application. CI-08's NuGet Trusted Publishing workflo
 ## Verification on 29 November 2026
 
 - Build and Codacy parity: zero warnings and errors.
-- 66 C# validation and component tests pass, with none skipped.
-- 25 JavaScript/WebAssembly tests pass, including real single-thread FFmpeg WASM GIF, H.264 MP4, animated WebP and animated PNG conversions plus the exact JPEG XL worker pipeline verified by an independent libjxl decoder, synchronised preview boundary checks and companion installation detection, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
+- 72 C# validation and component tests pass, with none skipped.
+- 27 JavaScript/WebAssembly tests pass, including real single-thread FFmpeg WASM GIF, H.264 MP4, animated WebP and animated PNG conversions plus the exact JPEG XL worker pipeline verified by an independent libjxl decoder, synchronised preview boundary checks and companion installation detection, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
 - The Microsoft collector uses the organisation's shared exclusions in coverage.config, including compiler-generated code and async state machines. Live retrieval and encoding checks are separate from that figure.
 - The exact extension retrieval configuration downloaded both public example videos with credentials omitted and player-script retrieval disabled: WboggjN_G-4, 2,703,954 bytes, 480 by 272, no captions; 3TNpOD6bov8, 17,682,876 bytes, 640 by 360, one English automatic track.
 - The captioned video's JSON3 subtitle file was retrieved successfully. The same WebAssembly core encoded its selected captions into a 5-second 320-by-180 GIF, 902,233 bytes.
@@ -49,9 +49,9 @@ Pages artifact readiness checks inspect the actual artifact ID and byte size, ra
 
 The viewport workspace uses Bootstrap 5.3.9. Source frame-number mapping is tested with variable presentation timestamps, inclusive same-frame intervals, cap enforcement and invalid long frames. Component tests cover frame inputs, selected handle state, mark buttons and nudging; keyboard tests cover bracket selection and one/ten-frame steps. Caption and session lists use pagination instead of page scrolling.
 
-Set `MEMES_RENDER_FIXTURES` to an absolute output directory before running the managed suite to export raw rendered workspace markup for five viewport sizes and all eight modes. For verification, these fixtures were wrapped with the application CSS and rendered using the shared screenshot skill; the fixtures use placeholder media and do not claim a live YouTube playback test. Visual checks caught and fixed inherited grid alignment, mobile minimum track width and the old caption-table height cap.
+Set `MEMES_RENDER_FIXTURES` to an absolute output directory before running the managed suite to export raw rendered workspace markup for five viewport sizes and all nine modes. For verification, these fixtures were wrapped with the application CSS and rendered using the shared screenshot skill; the fixtures use placeholder media and do not claim a live YouTube playback test. Visual checks caught and fixed inherited grid alignment, mobile minimum track width and the old caption-table height cap.
 
-Viewport tests cover 1920×1080, 1366×768, 390×844, 320×568 and 740×360 across Source, Transcript, Output, Clip, Captions, Style, Export and Help modes. Checks include visible control bounds and table overflow. Source video regions use placeholders in this offline layout check. Selected clip boundary and workflow mode are included in session autosave and JSON projects.
+Viewport tests cover 1920×1080, 1366×768, 390×844, 320×568 and 740×360 across Projects, Source, Transcript, Output, Clip, Captions, Style, Export and Help modes. Checks include visible control bounds and table overflow. Source video regions use placeholders in this offline layout check. Selected clip boundary and workflow mode are included in session autosave and JSON projects.
 
 
 ## Media and caption frame timelines
@@ -73,3 +73,12 @@ All 68 managed tests and 25 browser-code tests pass. Completion chooses the last
 The source list previously remained on page one even when the restored clip and playhead were much later in the video. It now follows the video position by default, highlights the current cue and cues overlapping the clip, and offers explicit selected-clip and manual-browse views. Search stays global. Page calculations run after transcript loading, playhead updates and viewport resizing.
 
 The 74–76-second regression test covers following, clip-only filtering, global search, preserved selections and manual navigation without playback snapping it back. Neutralising automatic page selection made exactly that test fail because the current 74-second cue was absent; restoring it passes. All 69 managed tests pass, and the 40 mode/viewport layout checks remain clean.
+
+
+## Export, transport and project controls
+
+Managed component scenarios verify named session saves in the first Projects tab, source start/clip start and play/pause controls, independent preview/export repeat settings, 60 fps validation, and four preset requests captured at the current frame. Preset samples encode actual pixels using each chosen codec; one-second samples also exercise interpolation. Actual WASM tests verify distinct intermediate pixels for repeat/drop, blending and motion interpolation. GIF, WebP, APNG and JPEG XL repeat metadata is checked in generated files, with JPEG XL independently decoded. MP4 repetition is a viewer setting. The real editor transport integration checks play-once completion, optional repeat, source-only controls and black output after manual scrubbing outside the clip.
+
+JPEG XL loop metadata changes use versioned worker and codec URLs so a cached older codec cannot silently discard the requested repeat count. Both play-once and looping outputs are independently decoded, and the extended codec remains callable by the previous four-argument worker during deployment.
+
+The expanded workspace check covers 60 viewport/view combinations (nine main tabs plus Export Settings, Compare and Result) and eight reduced-height editing-keyboard views. It caught landscape control overflow and a fixture setup that failed to reselect Export after the first viewport callback; both are corrected. Explicit tab selection now also takes precedence over the initial automatic mode choice.

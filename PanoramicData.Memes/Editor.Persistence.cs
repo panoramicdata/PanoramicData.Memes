@@ -8,6 +8,7 @@ namespace PanoramicData.Memes;
 public partial class Editor
 {
 	private static readonly JsonSerializerOptions ProjectJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+	private string _sessionName = string.Empty;
 	private Guid _sessionId = Guid.NewGuid();
 	private bool _sessionsReady;
 	private bool _disposed;
@@ -21,6 +22,7 @@ public partial class Editor
 
 	private MemeProject CaptureProject() => new()
 	{
+		Name = _sessionName, Interpolation = Interpolation, Loop = LoopExport, PreviewLoop = LoopPreview,
 		SelectedClipHandle = _selectedClipHandle, WorkspaceMode = _workspaceMode,
 		SourceUrl = _loadedUrl, SourceInput = Url, Video = _video, Start = _range.Start, End = _range.End,
 		Captions = _captions, Defaults = _defaults, Appearance = _appearance, SelectedCaptionIds = [.. _selectedIds], EditingCaptionId = _selected?.Id, ShowGuides = ShowGuides, Width = OutputWidth,
@@ -39,9 +41,10 @@ public partial class Editor
 		}
 		catch (Exception exception) when (exception is JSException or JsonException or ArgumentException)
 		{
-			_storageStatus = "Could not restore the last session. Open Previous sessions or import a JSON project.";
+			_storageStatus = "Could not restore the last session. Open Projects or import a JSON project.";
 		}
 		_sessionsReady = true;
+		if (_workspaceMode == "projects") { await ShowSessionsAsync().ConfigureAwait(true); }
 	}
 
 	private bool CanSaveSession => _sessionsReady && _module is not null && !_restoringSession && !_disposed;
@@ -59,7 +62,7 @@ public partial class Editor
 		}
 		_lastAttemptJson = json;
 		var previous = _saveQueue.IsCompletedSuccessfully ? Task.CompletedTask : _saveQueue;
-		_saveQueue = StoreSessionAfterAsync(previous, _sessionId, _video?.Title ?? "Untitled session", json);
+		_saveQueue = StoreSessionAfterAsync(previous, _sessionId, string.IsNullOrWhiteSpace(_sessionName) ? _video?.Title ?? "Untitled session" : _sessionName.Trim(), json);
 		return _saveQueue;
 	}
 
@@ -78,7 +81,7 @@ public partial class Editor
 		}
 		catch (JSException)
 		{
-			_storageStatus = "Autosave failed. Export JSON to keep your work, or use Save now to retry.";
+			_storageStatus = "Autosave failed. Export JSON to keep your work, or use Save session to retry.";
 			_message = _storageStatus;
 			_error = true;
 		}
@@ -88,7 +91,7 @@ public partial class Editor
 		}
 	}
 
-	private Task SaveSessionNowAsync() => SaveCurrentSessionAsync(true);
+	private Task SaveSessionNowAsync() => ShowSessionsAsync();
 
 	private async Task ShowSessionsAsync()
 	{
@@ -97,7 +100,7 @@ public partial class Editor
 		{
 			_sessions = await _module!.InvokeAsync<MemeSessionSummary[]>("listSessions").ConfigureAwait(true);
 			_historyPage = 0;
-			_showSessions = !_showSessions;
+			_showSessions = true;
 		}
 		catch (JSException exception)
 		{
@@ -113,6 +116,7 @@ public partial class Editor
 			var saved = await _module!.InvokeAsync<SavedMemeSession?>("getSession", id).ConfigureAwait(true)
 				?? throw new ArgumentException("This browser session could not be found.");
 			await RestoreSessionAsync(saved.Id, saved.Json).ConfigureAwait(true);
+			if (_workspaceMode == "projects") { _workspaceMode = "source"; }
 		}
 		catch (Exception exception) when (exception is JSException or JsonException or ArgumentException)
 		{
@@ -152,6 +156,7 @@ public partial class Editor
 		_workspaceMode = project.Video is null ? "source" : project.WorkspaceMode ?? _workspaceMode;
 		_workspaceSized |= project.WorkspaceMode is not null;
 		_sessionId = id;
+		_sessionName = project.Name;
 		_video = project.Video;
 		_loadedUrl = project.SourceUrl;
 		Url = string.IsNullOrEmpty(project.SourceInput) ? project.SourceUrl : project.SourceInput;
@@ -165,12 +170,7 @@ public partial class Editor
 		_selected = _captions.FirstOrDefault(caption => caption.Id == project.EditingCaptionId) ?? _captions.FirstOrDefault();
 		project.Defaults.CopyTo(_defaults);
 		project.Appearance.CopyTo(_appearance);
-		ShowGuides = project.ShowGuides;
-		OutputWidth = project.Width;
-		FramesPerSecond = project.FramesPerSecond;
-		OutputFormat = project.Format;
-		OutputQuality = project.Quality;
-		MaxSizeMegabytes = project.MaxSizeMegabytes;
+		ApplyOutputState(project);
 		_outputReady = false;
 		_timeline = null;
 		_frameMarkersReady = false;
@@ -184,6 +184,19 @@ public partial class Editor
 		_choosingSource = _awaitingLocalFile;
 		_showSessions = false;
 		_error = false;
+	}
+
+	private void ApplyOutputState(MemeProject project)
+	{
+		Interpolation = project.Interpolation;
+		LoopExport = project.Loop;
+		LoopPreview = project.PreviewLoop;
+		ShowGuides = project.ShowGuides;
+		OutputWidth = project.Width;
+		FramesPerSecond = project.FramesPerSecond;
+		OutputFormat = project.Format;
+		OutputQuality = project.Quality;
+		MaxSizeMegabytes = project.MaxSizeMegabytes;
 	}
 
 	private async Task NewSessionAsync()

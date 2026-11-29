@@ -1,3 +1,4 @@
+import { frameRateFilter } from "./frame-rate.js";
 let worker;
 let sequence = 0;
 const pending = new Map();
@@ -11,7 +12,7 @@ function send(message, transfer = []) {
 }
 
 function startWorker() {
-	worker = new Worker(new URL("./jxl-worker.js", import.meta.url), {
+	worker = new Worker(new URL("./jxl-worker.js?v=loops1", import.meta.url), {
 		type: "module",
 	});
 	worker.onmessage = ({ data }) => {
@@ -41,6 +42,7 @@ export async function encodeJxl(ffmpeg, request, width, height, fps, report) {
 			height,
 			fps,
 			quality: request.quality ?? 85,
+			loop: request.loop !== false,
 		});
 		await encodeFrames(ffmpeg, request, width, height, fps, report);
 		const bytes = await send({ operation: "finish" });
@@ -123,7 +125,7 @@ async function extractFrames(
 	count,
 ) {
 	const offset = first / fps;
-	const filter = `setpts=PTS+${offset}/TB,fps=${fps}:eof_action=pass:round=up,scale=${width}:${height}:flags=lanczos,setsar=1,ass=captions.ass:fontsdir=.`;
+	const filter = `scale=${width}:${height}:flags=lanczos,${frameRateFilter(request, fps, request.end - request.start - offset)},setpts=PTS+${offset}/TB,setsar=1,ass=captions.ass:fontsdir=.`;
 	const status = await ffmpeg.exec([
 		"-ss",
 		String(request.start + offset),

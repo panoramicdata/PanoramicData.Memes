@@ -20,16 +20,20 @@ function reply(id, result) {
 
 async function receive(message) {
 	if (message.operation === "init") {
-		const module = await import("../vendor/jxl/encoder.js");
+		const module = await import("../vendor/jxl/encoder-loops1.js");
 		codec = await module.default({
 			locateFile: (name) =>
-				new URL(`../vendor/jxl/${name}`, import.meta.url).href,
+				new URL(
+					`../vendor/jxl/${name === "encoder.wasm" ? "encoder-loops1.wasm" : name}`,
+					import.meta.url,
+				).href,
 		});
 		animation = codec._jxl_create(
 			message.width,
 			message.height,
 			message.fps * 1000,
 			message.quality,
+			message.loop === false ? 1 : 0,
 		);
 		if (!animation)
 			throw new Error("JPEG XL encoder could not initialise.");

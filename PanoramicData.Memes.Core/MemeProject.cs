@@ -3,7 +3,7 @@ namespace PanoramicData.Memes.Core;
 /// <summary>Portable editing state. Media bytes and credentials are never included.</summary>
 public sealed class MemeProject
 {
-	private static readonly HashSet<string> WorkspaceModes = ["source", "output", "clip", "captions", "style", "export", "transcript", "help"];
+	private static readonly HashSet<string> WorkspaceModes = ["source", "output", "clip", "captions", "style", "export", "transcript", "help", "projects"];
 	/// <summary>Gets or sets the selected inclusive clip boundary.</summary>
 	public string SelectedClipHandle { get; set; } = "in";
 	/// <summary>Gets or sets the editor mode, or null for legacy projects.</summary>
@@ -37,6 +37,14 @@ public sealed class MemeProject
 	public int Width { get; set; } = 480;
 	/// <summary>Gets or sets requested frames per second.</summary>
 	public int FramesPerSecond { get; set; } = 15;
+	/// <summary>Gets or sets interpolation for generated frames.</summary>
+	public FrameInterpolation Interpolation { get; set; }
+	/// <summary>Gets or sets export repeat behavior.</summary>
+	public bool Loop { get; set; } = true;
+	/// <summary>Gets or sets preview repeat behavior.</summary>
+	public bool PreviewLoop { get; set; }
+	/// <summary>Gets or sets a user-defined session name.</summary>
+	public string Name { get; set; } = string.Empty;
 	/// <summary>Gets or sets the chosen output format.</summary>
 	public MemeOutputFormat Format { get; set; }
 	/// <summary>Gets or sets the optional size target in decimal megabytes.</summary>
@@ -57,7 +65,7 @@ public sealed class MemeProject
 		ArgumentNullException.ThrowIfNull(Appearance);
 		ArgumentNullException.ThrowIfNull(SelectedCaptionIds);
 		Defaults.Validate();
-		if (!Enum.IsDefined(Format) || !double.IsFinite(MaxSizeMegabytes))
+		if (!Enum.IsDefined(Format) || !Enum.IsDefined(Interpolation) || !double.IsFinite(MaxSizeMegabytes))
 		{
 			throw new ArgumentException("The project has invalid output settings.");
 		}

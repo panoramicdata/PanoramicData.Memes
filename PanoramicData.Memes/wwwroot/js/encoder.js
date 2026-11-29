@@ -1,3 +1,4 @@
+import { frameRateFilter } from "./frame-rate.js";
 import { companion, cancelCompanion } from "./companion.js";
 import { outputFormat } from "./formats.js";
 import { encodeJxl, cancelJxl } from "./jxl.js";
@@ -237,7 +238,7 @@ async function encode(ffmpeg, request, video, width, fps, report) {
 			fps,
 			report,
 		);
-	const filter = `fps=${fps}:eof_action=pass:round=up,scale=${width}:-1:flags=lanczos,setsar=1,ass=captions.ass:fontsdir=.,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a`;
+	const filter = `scale=${width}:-1:flags=lanczos,${frameRateFilter(request, fps)},setsar=1,ass=captions.ass:fontsdir=.,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a`;
 	const code = await ffmpeg.exec([
 		"-ss",
 		String(request.start),
@@ -249,7 +250,7 @@ async function encode(ffmpeg, request, video, width, fps, report) {
 		filter,
 		"-an",
 		"-loop",
-		"0",
+		String(request.loop === false ? -1 : 0),
 		"-y",
 		"meme.gif",
 	]);
@@ -268,10 +269,10 @@ async function encodeAnimation(ffmpeg, request, width, fps) {
 					"-quality",
 					String(request.quality ?? 85),
 					"-loop",
-					"0",
+					String(request.loop === false ? 1 : 0),
 				]
-			: ["-f", "apng", "-plays", "0"];
-	const filter = `fps=${fps}:eof_action=pass:round=up,scale=${width}:-1:flags=lanczos,setsar=1,ass=captions.ass:fontsdir=.`;
+			: ["-f", "apng", "-plays", String(request.loop === false ? 1 : 0)];
+	const filter = `scale=${width}:-1:flags=lanczos,${frameRateFilter(request, fps)},setsar=1,ass=captions.ass:fontsdir=.`;
 	const status = await ffmpeg.exec([
 		"-ss",
 		String(request.start),
@@ -293,7 +294,7 @@ async function encodeAnimation(ffmpeg, request, width, fps) {
 }
 
 async function encodeMp4(ffmpeg, request, width, fps) {
-	const filter = `fps=${fps}:eof_action=pass:round=up,scale=${Math.floor(width / 2) * 2}:-2:flags=lanczos,setsar=1,ass=captions.ass:fontsdir=.`;
+	const filter = `scale=${Math.floor(width / 2) * 2}:-2:flags=lanczos,${frameRateFilter(request, fps)},setsar=1,ass=captions.ass:fontsdir=.`;
 	const code = await ffmpeg.exec([
 		"-ss",
 		String(request.start),
