@@ -3,15 +3,19 @@ let animation;
 
 self.onmessage = handleMessage;
 
-async function handleMessage({ data }) {
-	try {
-		const result = await receive(data);
-		if (result instanceof Uint8Array)
-			self.postMessage({ id: data.id, result }, [result.buffer]);
-		else self.postMessage({ id: data.id, result });
-	} catch (error) {
-		self.postMessage({ id: data.id, error: error.message });
-	}
+function handleMessage(event) {
+	const message = event.data;
+	receive(message)
+		.then((result) => reply(message.id, result))
+		.catch((error) =>
+			self.postMessage({ id: message.id, error: error.message }),
+		);
+}
+
+function reply(id, result) {
+	if (result instanceof Uint8Array)
+		self.postMessage({ id, result }, [result.buffer]);
+	else self.postMessage({ id, result });
 }
 
 async function receive(message) {

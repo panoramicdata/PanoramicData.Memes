@@ -135,15 +135,12 @@ export async function probeWithEngine(ffmpeg, video) {
 	}
 }
 
-export async function renderMedia(
-	request,
-	video,
-	subtitles,
-	report = ignoreProgress,
-) {
-	report(null, "Loading encoder");
-	const ffmpeg = await encoder();
-	return renderWithEngine(ffmpeg, request, video, subtitles, report);
+export function renderMedia(request, video, subtitles, report) {
+	const update = report ?? ignoreProgress;
+	update(null, "Loading encoder");
+	return encoder().then((ffmpeg) =>
+		renderWithEngine(ffmpeg, request, video, subtitles, update),
+	);
 }
 
 export async function renderWithEngine(
