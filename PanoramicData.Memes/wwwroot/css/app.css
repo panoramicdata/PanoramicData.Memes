@@ -390,9 +390,7 @@ h2 {
 	margin: 16px 0;
 }
 
-.appearance-edit h3 {
-	font-size: 1rem;
-}
+
 
 .caption-checkbox {
 	margin-right: 8px;
@@ -1012,4 +1010,8 @@ footer {
 .outside-clip .output-player,
 .outside-clip .caption-overlay {
 	visibility: hidden;
+}
+
+.appearance-edit h3 {
+	font-size: 1rem;
 }
