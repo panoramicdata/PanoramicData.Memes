@@ -7,10 +7,14 @@ namespace PanoramicData.Memes.Test;
 public sealed class FrameTimelineTests
 {
 	[Fact]
-	public void ASourceFrameLongerThanTheClipLimitIsRejected()
+	public void InvalidSourceTimelinesAreRejected()
 	{
 		var create = () => new FrameTimeline([new(0, 31)]);
 		create.Should().Throw<ArgumentException>();
+		var empty = () => new FrameTimeline([]);
+		empty.Should().Throw<ArgumentException>();
+		var overlap = () => new FrameTimeline([new(0, 0.04), new(0.02, 0.06)]);
+		overlap.Should().Throw<ArgumentException>();
 	}
 
 	[Fact]
@@ -31,6 +35,8 @@ public sealed class FrameTimelineTests
 		var bounds = timeline.Constrain(1, 2000, false);
 		(timeline[bounds.Out].End - timeline[bounds.In].Start).Should().BeApproximately(30, 1e-9);
 		bounds.Out.Should().Be(2000);
+		timeline.Constrain(1, 2000, true).Should().Be((1, 750));
+		timeline.Constrain(2000, 1, false).Should().Be((1, 1));
 		timeline.Constrain(2000, 1, true).Should().Be((2000, 2000));
 	}
 }

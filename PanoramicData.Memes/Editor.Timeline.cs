@@ -1,12 +1,10 @@
 using Microsoft.JSInterop;
 using PanoramicData.Blazor.Models;
-using PanoramicData.Memes.Core;
 
 namespace PanoramicData.Memes;
 
 public partial class Editor
 {
-	private FrameTimeline? _timeline;
 	private NumericRange _frameRange = new(1, 1);
 	private double _previousFrameStart = 1;
 	private string _selectedClipHandle = "in";

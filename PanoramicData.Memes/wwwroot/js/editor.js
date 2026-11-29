@@ -61,11 +61,13 @@ export function initialise(dotnet) {
 	observeRanges();
 	handleSelection = (event) => {
 		const handle = event.target.closest?.("#clip-range .handle");
-		if (handle)
+		if (handle) {
+			handle.focus({ preventScroll: true });
 			reference.invokeMethodAsync(
 				"SelectClipHandle",
 				handle.classList.contains("start") ? "in" : "out",
 			);
+		}
 	};
 	document.addEventListener("pointerdown", handleSelection, true);
 	document.addEventListener("focusin", handleSelection);

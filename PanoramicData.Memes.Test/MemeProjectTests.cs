@@ -8,6 +8,14 @@ namespace PanoramicData.Memes.Test;
 public sealed class MemeProjectTests
 {
 	[Fact]
+	public void UnknownWorkspaceModesAndClipHandlesAreRejected()
+	{
+		new MemeProject { SelectedClipHandle = "out", WorkspaceMode = "style" }.Invoking(project => project.Validate()).Should().NotThrow();
+		new MemeProject { SelectedClipHandle = "unknown" }.Invoking(project => project.Validate()).Should().Throw<ArgumentException>();
+		new MemeProject { WorkspaceMode = "unknown" }.Invoking(project => project.Validate()).Should().Throw<ArgumentException>();
+	}
+
+	[Fact]
 	public void ProjectJsonRoundTripsTheClipCaptionsAppearanceAndExportSettings()
 	{
 		var project = Project();

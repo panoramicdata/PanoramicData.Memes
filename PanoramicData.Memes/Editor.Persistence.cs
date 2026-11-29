@@ -21,6 +21,7 @@ public partial class Editor
 
 	private MemeProject CaptureProject() => new()
 	{
+		SelectedClipHandle = _selectedClipHandle, WorkspaceMode = _workspaceMode,
 		SourceUrl = _loadedUrl, SourceInput = Url, Video = _video, Start = _range.Start, End = _range.End,
 		Captions = _captions, Defaults = _defaults, Appearance = _appearance, SelectedCaptionIds = [.. _selectedIds], EditingCaptionId = _selected?.Id, ShowGuides = ShowGuides, Width = OutputWidth,
 		FramesPerSecond = FramesPerSecond, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes
@@ -68,11 +69,18 @@ public partial class Editor
 		try
 		{
 			await _module!.InvokeVoidAsync("saveSession", id, name, json).ConfigureAwait(true);
+			if (_message == _storageStatus && _error)
+			{
+				_message = string.Empty;
+				_error = false;
+			}
 			_storageStatus = "Saved automatically in this browser";
 		}
 		catch (JSException)
 		{
 			_storageStatus = "Autosave failed. Export JSON to keep your work, or use Save now to retry.";
+			_message = _storageStatus;
+			_error = true;
 		}
 		if (!_disposed)
 		{
@@ -140,6 +148,9 @@ public partial class Editor
 		_pendingPlayer = null;
 		_sourcePlayerLoading = false;
 		_sourcePlayerFailure = null;
+		_selectedClipHandle = project.SelectedClipHandle;
+		_workspaceMode = project.Video is null ? "source" : project.WorkspaceMode ?? _workspaceMode;
+		_workspaceSized |= project.WorkspaceMode is not null;
 		_sessionId = id;
 		_video = project.Video;
 		_loadedUrl = project.SourceUrl;

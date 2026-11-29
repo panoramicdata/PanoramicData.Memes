@@ -9,7 +9,7 @@ This is a non-packable web application. CI-08's NuGet Trusted Publishing workflo
 ## Verification on 29 November 2026
 
 - Build and Codacy parity: zero warnings and errors.
-- 64 C# validation and component tests pass, with none skipped.
+- 66 C# validation and component tests pass, with none skipped.
 - 22 JavaScript/WebAssembly tests pass, including real single-thread FFmpeg WASM GIF, H.264 MP4, animated WebP and animated PNG conversions plus the exact JPEG XL worker pipeline verified by an independent libjxl decoder, synchronised preview boundary checks and companion installation detection, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
 - The Microsoft collector uses the organisation's shared exclusions in coverage.config, including compiler-generated code and async state machines. Live retrieval and encoding checks are separate from that figure.
 - The exact extension retrieval configuration downloaded both public example videos with credentials omitted and player-script retrieval disabled: WboggjN_G-4, 2,703,954 bytes, 480 by 272, no captions; 3TNpOD6bov8, 17,682,876 bytes, 640 by 360, one English automatic track.
@@ -49,4 +49,6 @@ Pages artifact readiness checks inspect the actual artifact ID and byte size, ra
 
 The viewport workspace uses Bootstrap 5.3.9. Source frame-number mapping is tested with variable presentation timestamps, inclusive same-frame intervals, cap enforcement and invalid long frames. Component tests cover frame inputs, selected handle state, mark buttons and nudging; keyboard tests cover bracket selection and one/ten-frame steps. Caption and session lists use pagination instead of page scrolling.
 
-Set `MEMES_RENDER_FIXTURES` to an absolute output directory before running the managed suite to export rendered workspace markup for five viewport sizes and all six modes. The shared screenshot skill renders these offline fixtures with the actual application CSS; the fixtures use placeholder media and do not claim a live YouTube playback test. Visual checks caught and fixed inherited grid alignment, mobile minimum track width and the old caption-table height cap.
+Set `MEMES_RENDER_FIXTURES` to an absolute output directory before running the managed suite to export raw rendered workspace markup for five viewport sizes and all six modes. For verification, these fixtures were wrapped with the application CSS and rendered using the shared screenshot skill; the fixtures use placeholder media and do not claim a live YouTube playback test. Visual checks caught and fixed inherited grid alignment, mobile minimum track width and the old caption-table height cap.
+
+Viewport tests cover 1920×1080, 1366×768, 390×844, 320×568 and 740×360 across Source, Output, Clip, Captions, Style and Export modes. Checks include visible control bounds and table overflow. Source video regions use placeholders in this offline layout check. Selected clip boundary and workflow mode are included in session autosave and JSON projects.

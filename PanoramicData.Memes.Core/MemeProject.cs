@@ -3,6 +3,12 @@ namespace PanoramicData.Memes.Core;
 /// <summary>Portable editing state. Media bytes and credentials are never included.</summary>
 public sealed class MemeProject
 {
+	private static readonly HashSet<string> WorkspaceModes = ["source", "output", "clip", "captions", "style", "export"];
+	/// <summary>Gets or sets the selected inclusive clip boundary.</summary>
+	public string SelectedClipHandle { get; set; } = "in";
+	/// <summary>Gets or sets the editor mode, or null for legacy projects.</summary>
+	public string? WorkspaceMode { get; set; }
+
 	/// <summary>Gets or sets the supported JSON schema version.</summary>
 	public int SchemaVersion { get; set; } = 1;
 	/// <summary>Gets or sets the canonical YouTube source, or empty for a local file.</summary>
@@ -55,9 +61,22 @@ public sealed class MemeProject
 		{
 			throw new ArgumentException("The project has invalid output settings.");
 		}
+		ValidateWorkspace();
 		ValidateSource();
 		ValidateVideo();
 		ValidateCaptions();
+	}
+
+	private void ValidateWorkspace()
+	{
+		if (SelectedClipHandle != "in" && SelectedClipHandle != "out")
+		{
+			throw new ArgumentException("Choose the In or Out boundary.");
+		}
+		if (WorkspaceMode is not null && !WorkspaceModes.Contains(WorkspaceMode))
+		{
+			throw new ArgumentException("The project has an unknown editor mode.");
+		}
 	}
 
 	private void ValidateSource()

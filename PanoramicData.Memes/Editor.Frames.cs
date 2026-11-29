@@ -7,6 +7,7 @@ namespace PanoramicData.Memes;
 
 public partial class Editor
 {
+	private FrameTimeline? _timeline;
 	private bool _frameMarkersReady;
 	private double _minimumClipDuration = 1 / 30.0;
 	private string _frameMarkerStatus = "Reading source frame times…";

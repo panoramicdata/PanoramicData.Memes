@@ -11,8 +11,18 @@ export function fitPreviews() {
 			half.clientWidth,
 			(available * ratio[0]) / ratio[1],
 		);
-		stage.style.width = width + "px";
-		stage.style.height = (width * ratio[1]) / ratio[0] + "px";
+		const source = stage.classList.contains("source-stage");
+		stage.style.width =
+			(source
+				? Math.min(half.clientWidth, Math.max(200, width))
+				: width) + "px";
+		stage.style.height =
+			(source
+				? Math.max(
+						Math.min(200, available),
+						(width * ratio[1]) / ratio[0],
+					)
+				: (width * ratio[1]) / ratio[0]) + "px";
 	}
 }
 
