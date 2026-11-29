@@ -11,6 +11,38 @@ namespace PanoramicData.Memes.Test;
 public sealed class EditorComponentTests
 {
 	[Fact]
+	public async Task TranscriptFollowsThePlayheadAndSupportsClipScopeWithoutRestrictingGlobalSearch()
+	{
+		var transcript = JsonSerializer.Serialize(new { events = Enumerable.Range(0, 50).Select(index => new { tStartMs = index * 2000, dDurationMs = 1500, segs = new[] { new { utf8 = "Cue number " + index } } }) });
+		using var context = Context(true, transcriptJson: transcript);
+		var editor = Load(context);
+		editor.WaitForElement(".source-cue");
+		await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(1080, 1920));
+		editor.Find("input[aria-label='Clip start seconds']").Change("74");
+		editor.Find("input[aria-label='Clip end seconds']").Change("76");
+		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(74.2));
+		editor.Find(".source-current").TextContent.Should().Contain("Cue number 37");
+		editor.FindAll(".source-cue").Should().NotContain(element => element.TextContent.EndsWith("Cue number 0", StringComparison.Ordinal));
+		editor.Find("#source-caption-view").Change("clip");
+		editor.FindAll(".source-caption-row").Should().ContainSingle();
+		editor.Find(".source-caption-row").TextContent.Should().Contain("Cue number 37");
+		editor.Find("#source-caption-search").Input("Cue number 1");
+		editor.Find(".source-cue").TextContent.Should().Contain("Cue number 1");
+		editor.Find("input[aria-label='Select source caption']").Change(true);
+		editor.Find("#source-caption-search").Input("");
+		editor.Find(".source-caption-row").TextContent.Should().Contain("Cue number 37");
+		editor.Find(".transcript-actions").TextContent.Should().Contain("1 selected");
+		editor.Find("#source-caption-view").Change("follow");
+		editor.Find(".transcript-pages button:last-child").Click();
+		editor.Find("#source-caption-view").GetAttribute("value").Should().Be("all");
+		var browsed = editor.Find(".source-cue").TextContent;
+		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(4.2));
+		editor.Find(".source-cue").TextContent.Should().Be(browsed);
+		editor.Find("#source-caption-view").Change("follow");
+		editor.Find(".source-current").TextContent.Should().Contain("Cue number 2");
+	}
+
+	[Fact]
 	public void LongVideoTranscriptSearchCanMarkTwoCuesAndCopyEditableTimedCaptions()
 	{
 		const string json = """{"events":[{"tStartMs":1200000,"dDurationMs":1000,"segs":[{"utf8":"One does not"}]},{"tStartMs":1201000,"dDurationMs":2000,"segs":[{"utf8":"simply walk into Mordor"}]}]}""";

@@ -14,16 +14,42 @@ public partial class Editor
 	private int _sourceCaptionGeneration;
 	private string? _transcriptError;
 	private int _sourcePage;
-	private string SourceSearch { get => _sourceSearch; set { _sourceSearch = value; _sourcePage = 0; } }
-	private IEnumerable<Caption> MatchingSourceCaptions => _sourceCaptions.Where(caption => caption.Text.Contains(_sourceSearch, StringComparison.OrdinalIgnoreCase));
+	private string _sourceView = "follow";
+	private string SourceSearch { get => _sourceSearch; set { _sourceSearch = value; _sourcePage = 0; FollowSourcePage(); } }
+	private IEnumerable<Caption> MatchingSourceCaptions => string.IsNullOrWhiteSpace(_sourceSearch) ? SourceScope : _sourceCaptions.Where(caption => caption.Text.Contains(_sourceSearch, StringComparison.OrdinalIgnoreCase));
+	private IEnumerable<Caption> SourceScope => _sourceView == "clip" ? _sourceCaptions.Where(SourceOverlapsClip) : _sourceCaptions;
+	private bool CurrentSourceCaption(Caption caption) => _sourceTime >= caption.Start && _sourceTime < caption.End;
+	private void SourceViewChanged() { _sourcePage = 0; FollowSourcePage(); }
+	private void PreviousSourcePage() { StopFollowingSource(); _sourcePage = Math.Max(0, CurrentSourcePage - 1); }
+	private void NextSourcePage() { StopFollowingSource(); _sourcePage = Math.Min(SourcePageCount - 1, CurrentSourcePage + 1); }
+	private void StopFollowingSource()
+	{
+		if (_sourceView == "follow" && string.IsNullOrWhiteSpace(_sourceSearch)) { _sourceView = "all"; }
+	}
+
+	private void FollowSourcePage()
+	{
+		if (_sourceView != "follow" || !string.IsNullOrWhiteSpace(_sourceSearch) || _sourceCaptions.Count == 0) { return; }
+		var low = 0;
+		var high = _sourceCaptions.Count - 1;
+		while (low < high)
+		{
+			var middle = (low + high + 1) / 2;
+			if (_sourceCaptions[middle].Start <= _sourceTime) { low = middle; }
+			else { high = middle - 1; }
+		}
+		_sourcePage = low / _sourcePageSize;
+	}
 	private int SourcePageCount => Math.Max(1, (MatchingSourceCaptions.Count() + _sourcePageSize - 1) / _sourcePageSize);
-	private IEnumerable<Caption> VisibleSourceCaptions => MatchingSourceCaptions.Skip(Math.Min(_sourcePage, SourcePageCount - 1) * _sourcePageSize).Take(_sourcePageSize);
+	private int CurrentSourcePage => Math.Min(_sourcePage, SourcePageCount - 1);
+	private IEnumerable<Caption> VisibleSourceCaptions => MatchingSourceCaptions.Skip(CurrentSourcePage * _sourcePageSize).Take(_sourcePageSize);
 	private List<Caption> SelectedSourceCaptions => [.. _sourceCaptions.Where(caption => _sourceSelection.Contains(caption.Id)).OrderBy(caption => caption.Start)];
 	private void ResetSourceCaptions()
 	{
 		_sourceCaptions.Clear();
 		_sourceSelection.Clear();
 		_sourceSearch = string.Empty;
+		_sourceView = "follow";
 		_sourcePage = 0;
 		_trackIndex = 0;
 		_transcriptKey = null;
@@ -70,7 +96,11 @@ public partial class Editor
 
 	private void ApplySourceTranscript(int generation, string json, double duration)
 	{
-		if (_sourceCaptionGeneration == generation) { _sourceCaptions = [.. CaptionParser.Parse(json, 0, duration).OrderBy(caption => caption.Start)]; }
+		if (_sourceCaptionGeneration == generation)
+		{
+			_sourceCaptions = [.. CaptionParser.Parse(json, 0, duration).OrderBy(caption => caption.Start)];
+			FollowSourcePage();
+		}
 	}
 
 	private void ToggleSourceCaption(Caption caption)

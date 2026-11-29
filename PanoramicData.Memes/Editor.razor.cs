@@ -303,6 +303,7 @@ public partial class Editor
 	public Task PlaybackChanged(double seconds)
 	{
 		_sourceTime = seconds;
+		FollowSourcePage();
 		_inClip = double.IsFinite(seconds) && seconds >= _range.Start && seconds < _range.End;
 		_playhead = _inClip ? seconds - _range.Start : 0;
 		return InvokeAsync(StateHasChanged);

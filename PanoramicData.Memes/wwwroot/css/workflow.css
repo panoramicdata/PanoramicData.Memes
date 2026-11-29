@@ -326,3 +326,26 @@
 	padding-top: 3px;
 	padding-bottom: 3px;
 }
+
+.transcript-view {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.transcript-view select {
+	min-width: 0;
+	flex: 1;
+}
+
+.source-caption-row.source-in-clip {
+	border-left: 2px solid var(--accent);
+}
+
+.source-caption-row.source-current {
+	background: rgb(196 243 102 / 20%);
+}
+
+:root[data-editing-keyboard="true"] .transcript-view {
+	display: none;
+}

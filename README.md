@@ -65,3 +65,6 @@ The editor fills the viewport. Desktop shows the two videos next to each other, 
 After source frame discovery, the existing PDRange control uses one-based integer source frame numbers, with an inclusive Out frame. Timestamp labels show the source clock alongside each boundary. Click/focus/drag a handle or use I/O to select it; [ and ] select In/Out, then left/right arrows move one source frame (Shift moves ten). Text fields retain their normal keyboard behavior. Frame marks are derived from presentation timestamps, including variable frame rates, rather than approximating frame numbers from average FPS. The 30-second cap always lands on source frame boundaries.
 
 Bootstrap is pinned to the latest stable 5.3.9 release and copied from its npm package during the browser build.
+
+
+The source transcript defaults to **Follow video position**, which keeps the current cue visible as you play or scrub. **Selected clip only** filters to cues overlapping the chosen In/Out interval. **Browse all captions** supports manual paging; paging in Follow mode switches to Browse so playback does not pull you away. Phrase search always checks the full transcript, and selections survive filtering and paging.

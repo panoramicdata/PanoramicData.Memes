@@ -28,7 +28,8 @@ public partial class Editor
 			_workspaceSized = true;
 		}
 		_captionPageSize = Math.Clamp((int)((width > 780 ? height / 2 - 400 : height - 520) / 44), 1, 24);
-		_sourcePageSize = Math.Clamp((int)(((width > 780 ? height / 2 : height) - 290) / 44), 1, 24);
+		_sourcePageSize = Math.Clamp((int)(((width > 780 ? height / 2 : height) - 330) / 44), 1, 24);
+		FollowSourcePage();
 		var selectedIndex = _selected is null ? -1 : _captions.IndexOf(_selected);
 		if (selectedIndex >= 0)
 		{

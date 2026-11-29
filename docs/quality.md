@@ -66,3 +66,10 @@ The component test uses a non-zero clip start and variable frame durations to ve
 The source video and full-track searchable transcript occupy the left column; the synchronised output preview and editable captions occupy the right. Both sets of media tools sit to the left of their video, and timelines sit underneath. Source selections survive filtering and paging: set In from the earliest selected cue, Out from the latest, and copy selected cues as independent clip-relative captions. The component scenario searches two cues twenty minutes into an hour-long video, marks their interval, copies both and edits Mordor to Ben and Jerrys without changing the source.
 
 All 68 managed tests and 25 browser-code tests pass. Completion chooses the last frame strictly before the exclusive Out timestamp, pauses/seeks there, and tolerates the asynchronous YouTube seek acknowledgement. A later manual scrub outside the clip still makes the output black. The regression test caught a timestamp-tolerance error that initially selected the next frame at Out. Forty offline viewport/mode combinations and editing-keyboard checks pass; media placeholders are used for layout verification.
+
+
+## Transcript navigation regression
+
+The source list previously remained on page one even when the restored clip and playhead were much later in the video. It now follows the video position by default, highlights the current cue and cues overlapping the clip, and offers explicit selected-clip and manual-browse views. Search stays global. Page calculations run after transcript loading, playhead updates and viewport resizing.
+
+The 74–76-second regression test covers following, clip-only filtering, global search, preserved selections and manual navigation without playback snapping it back. Neutralising automatic page selection made exactly that test fail because the current 74-second cue was absent; restoring it passes. All 69 managed tests pass, and the 40 mode/viewport layout checks remain clean.
