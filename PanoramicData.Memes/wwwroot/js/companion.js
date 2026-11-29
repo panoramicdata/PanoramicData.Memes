@@ -55,7 +55,7 @@ function send(operation, details, timeoutMilliseconds) {
 			reject(
 				new Error(
 					operation === "hello"
-						? "Install the YouTube Companion extension, then reload this page to import a YouTube video."
+						? "Our YouTube companion was not detected. Download the companion ZIP above, extract it and install it using Load unpacked, then reload this page. Our companion is not in the Chrome Web Store."
 						: "YouTube retrieval timed out. Please try again.",
 				),
 			);

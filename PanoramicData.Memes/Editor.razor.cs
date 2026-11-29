@@ -50,7 +50,7 @@ public partial class Editor
 			}
 			catch (JSException exception)
 			{
-				_message = exception.Message;
+				_message = DisplayMessage(exception.Message);
 				_error = true;
 				StateHasChanged();
 			}
@@ -112,7 +112,7 @@ public partial class Editor
 	public Task BrowserError(string message)
 	{
 		_error = true;
-		_message = message;
+		_message = DisplayMessage(message);
 		return InvokeAsync(StateHasChanged);
 	}
 
@@ -253,7 +253,7 @@ public partial class Editor
 		catch (Exception exception) when (exception is HttpRequestException or ArgumentException or InvalidOperationException or JSException)
 		{
 			_error = true;
-			_message = exception.Message;
+			_message = DisplayMessage(exception.Message);
 		}
 		finally { _busy = false; _cancellation = null; }
 	}
@@ -279,7 +279,7 @@ public partial class Editor
 		catch (JSException exception)
 		{
 			_error = true;
-			_message = exception.Message;
+			_message = DisplayMessage(exception.Message);
 		}
 	}
 
@@ -335,6 +335,8 @@ public partial class Editor
 	}
 
 	private static string Time(double seconds) => seconds.ToString("0.00", CultureInfo.InvariantCulture);
+
+	private static string DisplayMessage(string message) => message.Split('\n', 2)[0].Trim();
 
 	/// <summary>Releases the player, observers and browser download URL.</summary>
 	public async ValueTask DisposeAsync()

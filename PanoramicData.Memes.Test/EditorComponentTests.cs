@@ -10,6 +10,15 @@ namespace PanoramicData.Memes.Test;
 public sealed class EditorComponentTests
 {
 	[Fact]
+	public async Task BrowserErrorsShowTheMessageWithoutTheJavaScriptStack()
+	{
+		using var context = Context(false);
+		var editor = context.Render<Editor>();
+		await editor.InvokeAsync(() => editor.Instance.BrowserError("Companion not detected.\r\nError: Companion not detected.\n    at https://memes.panoramicdata.com/js/companion.js:56:5"));
+		editor.Find(".notice.error").TextContent.Should().Be("Companion not detected.");
+	}
+
+	[Fact]
 	public async Task LocalVideoEnablesEditingWithoutTheYouTubeCompanion()
 	{
 		using var context = Context(false);

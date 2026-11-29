@@ -6,7 +6,7 @@ The optional Chromium extension retrieves public YouTube video and caption data 
 
 Download [youtube-companion.zip](https://memes.panoramicdata.com/downloads/youtube-companion.zip) and extract it. A copy is also available as the youtube-companion artifact in the latest successful CI run. In Chrome or Edge, open the Extensions page, enable Developer mode, choose **Load unpacked**, and select the extracted folder containing manifest.json. Reload the meme editor after installing.
 
-The extension is not yet published in an extension store. Installing it is a manual user action. It requests access to YouTube and Google video hosts to retrieve the chosen public source. It does not request cookies, history, debugger, scripting or all-sites permissions. It responds only to memes.panoramicdata.com and the local development editor at http://localhost:5187. A declarative header rule sets YouTube's expected origin/referrer only on metadata requests initiated by this extension; it does not change normal browser traffic.
+Our extension is not yet published in an extension store. Other extensions named YouTube Companion will not connect to this editor. Install the ZIP linked above using **Load unpacked**. Installing it is a manual user action. It requests access to YouTube and Google video hosts to retrieve the chosen public source. It does not request cookies, history, debugger, scripting or all-sites permissions. It responds only to memes.panoramicdata.com and the local development editor at http://localhost:5187. A declarative header rule sets YouTube's expected origin/referrer only on metadata requests initiated by this extension; it does not change normal browser traffic.
 
 To build from source:
 
