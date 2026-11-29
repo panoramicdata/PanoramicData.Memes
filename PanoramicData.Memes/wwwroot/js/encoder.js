@@ -148,16 +148,17 @@ export async function renderWithEngine(
 	request,
 	video,
 	subtitles,
-	report = ignoreProgress,
+	report,
 ) {
+	const notify = report ?? ignoreProgress;
 	let stage = "Preparing export";
 	const update = (percent, label) => {
 		stage = label;
-		report(percent, label);
+		notify(percent, label);
 	};
 	const progress = ({ time }) => {
 		if (request.format !== 4 && Number.isFinite(time))
-			report(
+			notify(
 				Math.min(
 					99,
 					Math.max(0, time / 10000 / (request.end - request.start)),
@@ -167,7 +168,7 @@ export async function renderWithEngine(
 	};
 	ffmpeg.on("progress", progress);
 	try {
-		report(null, "Preparing source video");
+		notify(null, "Preparing source video");
 		await ffmpeg.writeFile(
 			"source.mp4",
 			(await sourceBytes(video)).slice(),
