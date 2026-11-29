@@ -13,6 +13,8 @@ public sealed class MemeRequest
 	public int Width { get; set; } = 480;
 	/// <summary>Gets or sets frames per second.</summary>
 	public int FramesPerSecond { get; set; } = 15;
+	/// <summary>Gets or sets the output media format.</summary>
+	public MemeOutputFormat Format { get; set; }
 	/// <summary>Gets or sets max size megabytes.</summary>
 	public double MaxSizeMegabytes { get; set; }
 	/// <summary>Gets or sets captions.</summary>
@@ -39,6 +41,10 @@ public sealed class MemeRequest
 
 	private void ValidateOutput()
 	{
+		if (!Enum.IsDefined(Format))
+		{
+			throw new ArgumentException("Choose GIF or MP4 output.");
+		}
 		if (Width is < 64 or > 1920 || FramesPerSecond is < 1 or > 50)
 		{
 			throw new ArgumentException("Choose a width from 64 to 1920 and a frame rate from 1 to 50.");
@@ -56,9 +62,10 @@ public sealed class MemeRequest
 		{
 			throw new ArgumentException("Caption times must fall within the selected clip.");
 		}
-		if (string.IsNullOrWhiteSpace(caption.Text) || caption.FontSize is < 8 or > 200 || !Enum.IsDefined(caption.Position))
+		caption.Validate();
+		if (string.IsNullOrWhiteSpace(caption.Text))
 		{
-			throw new ArgumentException("Each caption needs text, a font size from 8 to 200 and a supported position.");
+			throw new ArgumentException("Each caption needs text.");
 		}
 	}
 
@@ -67,4 +74,13 @@ public sealed class MemeRequest
 		return double.IsFinite(caption.Start) && double.IsFinite(caption.End)
 			&& caption.Start >= 0 && caption.End > caption.Start && caption.End <= End - Start;
 	}
+}
+
+/// <summary>Supported browser-encoded output formats.</summary>
+public enum MemeOutputFormat
+{
+	/// <summary>An animated GIF image.</summary>
+	Gif,
+	/// <summary>An H.264 MP4 video with available source audio.</summary>
+	Mp4
 }

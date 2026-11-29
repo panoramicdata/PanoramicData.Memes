@@ -6,11 +6,11 @@ The static application follows PanoramicData.NugetManagement conventions: .NET 1
 
 This is a non-packable web application. CI-08's NuGet Trusted Publishing workflow is not used: GitHub Pages publishes the editor and CI distributes the optional browser extension. No NuGet publishing credentials are required. Codacy coverage and grade checks require the remote analysis results and are not inferred from a local build.
 
-## Verification on 28 November 2026
+## Verification on 29 November 2026
 
 - Build and Codacy parity: zero warnings and errors.
-- 32 C# validation and component tests pass, with none skipped.
-- 10 JavaScript/WebAssembly tests pass, including a real single-thread FFmpeg WASM conversion, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
+- 44 C# validation and component tests pass, with none skipped.
+- 12 JavaScript/WebAssembly tests pass, including real single-thread FFmpeg WASM GIF and H.264 MP4 conversions, synchronised preview boundary checks and companion installation detection, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
 - The Microsoft collector uses the organisation's shared exclusions in coverage.config, including compiler-generated code and async state machines. Live retrieval and encoding checks are separate from that figure.
 - The exact extension retrieval configuration downloaded both public example videos with credentials omitted and player-script retrieval disabled: WboggjN_G-4, 2,703,954 bytes, 480 by 272, no captions; 3TNpOD6bov8, 17,682,876 bytes, 640 by 360, one English automatic track.
 - The captioned video's JSON3 subtitle file was retrieved successfully. The same WebAssembly core encoded its selected captions into a 5-second 320-by-180 GIF, 902,233 bytes.
@@ -23,6 +23,6 @@ The available computer-use surface refused the Windows browser because URL polic
 
 ## Operations
 
-The application stores edits and media only in the browser session. The optional companion has narrowly scoped YouTube/Google video host access and accepts fixed operations from the production editor and localhost:5187. It does not request cookies, history, debugger or scripting permissions and does not execute downloaded player scripts. Its host-scoped declarative header rule applies only to its own YouTube metadata requests; the rule scope is covered by an offline test.
+The application stores edits and media only in the browser session. Saved caption appearance defaults persist in local browser storage. The optional companion has narrowly scoped YouTube/Google video host access and accepts fixed operations from the production editor and localhost:5187. It does not request cookies, history, debugger or scripting permissions and does not execute downloaded player scripts. Its host-scoped declarative header rule applies only to its own YouTube metadata requests; the rule scope is covered by an offline test.
 
 The Codacy coverage token expires on 27 November 2027. Rotate it before expiry. Dependency automation covers NuGet, npm and GitHub Actions.

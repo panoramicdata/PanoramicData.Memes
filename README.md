@@ -8,12 +8,12 @@
 
 An open source meme editor at **https://memes.panoramicdata.com**, hosted on GitHub Pages. Built with .NET 11, Blazor WebAssembly and PanoramicData.Blazor. Video processing runs on your device, with no application server or account.
 
-## Make a GIF
+## Make a GIF or MP4
 
 1. Paste a YouTube URL with the optional [YouTube Companion extension](extension/README.md) installed, or open a local video without the extension.
 2. Choose up to 30 seconds using the existing PanoramicData.Blazor `PDRange` control or exact start/end fields.
-3. Add captions in the table to the right, or import an available creator/automatic YouTube caption track. Edit text, font size and clip-relative timing. Captions are horizontally centred at the top or centre; text outline and drop shadow can be switched independently. Position guides appear only in the preview.
-4. Set output width and frame rate, then generate and download a looping GIF. Source proportions are preserved and no watermark is added.
+3. Add captions in the table to the right, or import an available creator/automatic YouTube caption track. Edit text, font size and clip-relative timing. Captions default to bottom-centred uppercase text with a 3-pixel black outline. Select individual rows, multiple checkboxes or all captions to apply position, font size, casing, outline thickness and shadow offset, blur and opacity. Save appearance defaults in this browser for new and imported captions. Position guides appear only in the preview.
+4. Set output width and frame rate, choose GIF or MP4, then generate and download the clip. MP4 keeps available source audio. Source proportions are preserved and no watermark is added.
 
 There is no caption count limit or application GIF byte limit. A size target of **0 means unlimited**. Set a positive MB target to progressively reduce width and frame rate until the GIF fits, or receive an explicit error if it cannot. Browser memory and WebAssembly runtime limits still apply.
 
@@ -42,4 +42,6 @@ The Pages workflow publishes the static WebAssembly app and its single-thread en
 
 Central Package Management, Nerdbank.GitVersioning, warnings as errors, Codacy parity, xUnit v3 with Microsoft.Testing.Platform, Microsoft code coverage, CodeQL and Dependabot are included. This is a non-packable application; NuGet package publishing does not apply. See [verification evidence](docs/quality.md), [architecture](docs/architecture.md), and [third-party notices](THIRD-PARTY-NOTICES.md).
 
-Edits, source videos and generated GIFs stay in the browser session. Closing the page discards them. Loading a new video clears captions. Changing clip timing preserves caption times, so adjust any captions outside the new clip before exporting. Simultaneous captions share their chosen anchor.
+The source and captioned output preview appear one above the other. Scrubbing the source scrubs the output; outside the selected interval the output is black. The preview is a synchronised video with live caption overlays; the final GIF or MP4 is encoded when you select Generate. Use Change video to return to setup without losing the current edit until another source is loaded.
+
+Edits, source videos and generated output stay in the browser session. Saved caption appearance defaults persist in browser storage. Closing the page discards them. Loading a new video clears captions. Changing clip timing preserves caption times, so adjust any captions outside the new clip before exporting. Simultaneous captions share their chosen anchor.

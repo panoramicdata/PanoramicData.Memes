@@ -102,10 +102,10 @@ public sealed class EditorRulesTests
 	[Fact]
 	public void EscapesSubtitleCommandsAndKeepsMultilineCaptions()
 	{
-		var subtitle = AssSubtitles.Create([new Caption { Text = "{\\an1}hello\nworld", Start = 1.25, End = 2.5, Position = CaptionPosition.Center }], 480, 270);
+		var subtitle = AssSubtitles.Create([new Caption { Text = "{\\an1}hello\nworld", Start = 1.25, End = 2.5, Position = CaptionPosition.Center, AllCaps = false }], 480, 270);
 		subtitle.Should().Contain("PlayResX: 480\nPlayResY: 270");
 		subtitle.Should().Contain("0:00:01.25,0:00:02.50");
-		subtitle.Should().Contain("\\an5").And.Contain("\\bord2\\shad2");
+		subtitle.Should().Contain("\\an5").And.Contain("\\bord3\\shad0").And.Contain("\\blur3");
 		subtitle.Should().Contain("｛＼an1｝hello\\Nworld");
 	}
 
@@ -113,7 +113,8 @@ public sealed class EditorRulesTests
 	public void CaptionEffectsCanBeDisabled()
 	{
 		var subtitle = AssSubtitles.Create([new Caption { Text = "Plain", End = 1, Outline = false, DropShadow = false }], 240, 135);
-		subtitle.Should().Contain("\\an8\\fs24\\bord0\\shad0");
+		subtitle.Should().Contain("\\an2\\pos(120,130.5)\\fs24\\bord0\\shad0");
+		subtitle.Should().NotContain("Dialogue: 0,");
 	}
 
 	private static MemeRequest Request()

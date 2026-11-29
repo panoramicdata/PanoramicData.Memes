@@ -16,20 +16,37 @@ public static class AssSubtitles
 		builder.AppendLine("[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text");
 		foreach (var caption in captions)
 		{
-			AppendCaption(builder, caption, width);
+			AppendCaption(builder, caption, width, height);
 		}
 		return builder.ToString();
 	}
 
-	private static void AppendCaption(StringBuilder builder, Caption caption, int width)
+	private static void AppendCaption(StringBuilder builder, Caption caption, int width, int height)
 	{
-		var alignment = caption.Position == CaptionPosition.Top ? 8 : 5;
-		var size = caption.FontSize * width / 480.0;
-		var stroke = caption.Outline ? 2 : 0;
-		var shadow = caption.DropShadow ? 2 : 0;
-		var style = FormattableString.Invariant($"{{\\an{alignment}\\fs{size:0.##}\\bord{stroke}\\shad{shadow}}}");
-		builder.AppendLine($"Dialogue: 0,{Timestamp(caption.Start)},{Timestamp(caption.End)},Default,,0,0,0,,{style}{Escape(caption.Text)}");
+		var alignment = caption.Position switch { CaptionPosition.Top => 8, CaptionPosition.Bottom => 2, _ => 5 };
+		var scale = width / 480.0;
+		var y = caption.Position switch { CaptionPosition.Top => height / 30.0, CaptionPosition.Bottom => height * 29 / 30.0, _ => height / 2.0 };
+		var size = caption.FontSize * scale;
+		var stroke = caption.Outline ? caption.OutlineWidth * scale : 0;
+		var text = Escape(caption.DisplayText);
+		var interval = $"{Timestamp(caption.Start)},{Timestamp(caption.End)},Default,,0,0,0,,";
+		if (caption.DropShadow && caption.ShadowOpacity > 0)
+		{
+			AppendShadow(builder, caption, new CaptionLayout(width / 2.0, y, alignment, scale), interval, text);
+		}
+		var style = FormattableString.Invariant($"{{\\an{alignment}\\pos({width / 2.0:0.##},{y:0.##})\\fs{size:0.##}\\bord{stroke:0.##}\\shad0}}");
+		builder.AppendLine($"Dialogue: 1,{interval}{style}{text}");
 	}
+
+	private static void AppendShadow(StringBuilder builder, Caption caption, CaptionLayout layout, string interval, string text)
+	{
+		var offset = caption.ShadowDepth * layout.Scale;
+		var alpha = (int)Math.Round(255 * (1 - caption.ShadowOpacity / 100.0));
+		var style = FormattableString.Invariant($"{{\\an{layout.Alignment}\\pos({layout.X + offset:0.##},{layout.Y + offset:0.##})\\fs{caption.FontSize * layout.Scale:0.##}\\bord0\\shad0\\blur{caption.ShadowBlur * layout.Scale:0.##}\\1c&H000000&\\1a&H{alpha:X2}&}}");
+		builder.AppendLine($"Dialogue: 0,{interval}{style}{text}");
+	}
+
+	private sealed record CaptionLayout(double X, double Y, int Alignment, double Scale);
 
 	private static string Timestamp(double seconds)
 	{

@@ -1,10 +1,20 @@
 import { companion } from "./companion.js";
+import { syncPreview } from "./preview.js";
 export { checkCompanion } from "./companion.js";
+
+export function getCaptionDefaults() {
+	return localStorage.getItem("panoramic-memes-caption-defaults");
+}
+
+export function saveCaptionDefaults(json) {
+	localStorage.setItem("panoramic-memes-caption-defaults", json);
+}
 import {
-	renderGif,
+	renderMedia,
 	cancelEncoding,
 	disposeEncoding,
 	localSource,
+	previewSource,
 } from "./encoder.js";
 let player;
 let timer;
@@ -19,9 +29,12 @@ let mutationObserver;
 let localVideo;
 let localUrl;
 let fileChangeHandler;
+let outputVideo;
+let previewUrl;
 
 export function initialise(dotnet) {
 	reference = dotnet;
+	outputVideo = document.getElementById("output-player");
 	fileChangeHandler = (event) => {
 		openLocalFile(event).catch((error) =>
 			reference.invokeMethodAsync("BrowserError", error.message),
@@ -62,10 +75,13 @@ async function openLocalFile(event) {
 	player?.destroy();
 	player = undefined;
 	if (localUrl) URL.revokeObjectURL(localUrl);
+	if (previewUrl) URL.revokeObjectURL(previewUrl);
+	previewUrl = undefined;
 	localUrl = URL.createObjectURL(file);
 	localVideo = document.getElementById("local-player");
 	localVideo.hidden = false;
 	localVideo.src = localUrl;
+	outputVideo.src = localUrl;
 	await new Promise((resolve, reject) => {
 		localVideo.onloadedmetadata = resolve;
 		localVideo.onerror = () =>
@@ -84,6 +100,9 @@ async function openLocalFile(event) {
 	rangeStart = 0;
 	rangeEnd = Math.min(5, localVideo.duration);
 	looping = false;
+	rangeStart = 0;
+	rangeEnd = Math.min(5, localVideo.duration);
+	looping = false;
 	await reference.invokeMethodAsync("LocalVideoLoaded", {
 		id,
 		title: file.name,
@@ -92,7 +111,8 @@ async function openLocalFile(event) {
 		height: localVideo.videoHeight,
 		tracks: [],
 	});
-	timer = setInterval(tick, 200);
+	await reference.invokeMethodAsync("OutputPreviewReady");
+	timer = setInterval(tick, 100);
 }
 
 function youtubeApi() {
@@ -110,7 +130,7 @@ function youtubeApi() {
 	return apiReady;
 }
 
-export async function load(id, dotnet, start, end) {
+export async function load(video, dotnet, start, end) {
 	if (localVideo) {
 		localVideo.pause();
 		localVideo.hidden = true;
@@ -127,13 +147,13 @@ export async function load(id, dotnet, start, end) {
 	const host = document.getElementById("youtube-player");
 	host.replaceChildren(document.createElement("div"));
 	player = new window.YT.Player(host.firstChild, {
-		videoId: id,
+		videoId: video.id,
 		width: "100%",
 		height: "100%",
 		playerVars: { playsinline: 1, rel: 0, origin: location.origin },
 		events: {
 			onReady: () => {
-				timer = setInterval(tick, 200);
+				timer = setInterval(tick, 100);
 			},
 			onStateChange: (event) => {
 				if (event.data === 0 && looping)
@@ -141,6 +161,10 @@ export async function load(id, dotnet, start, end) {
 			},
 		},
 	});
+	if (previewUrl) URL.revokeObjectURL(previewUrl);
+	previewUrl = await previewSource(video);
+	outputVideo.src = previewUrl;
+	await reference.invokeMethodAsync("OutputPreviewReady");
 }
 
 function tick() {
@@ -149,9 +173,12 @@ function tick() {
 		: player?.getCurrentTime?.();
 	if (!Number.isFinite(time)) return;
 	if (looping && time >= rangeEnd) {
-		if (localVideo) localVideo.currentTime = rangeStart;
-		else player.seekTo(rangeStart, true);
+		looping = false;
+		if (localVideo) localVideo.pause();
+		else player.pauseVideo();
 	}
+	const playing = localVideo ? !localVideo.paused : player?.getPlayerState?.() === 1;
+	if (outputVideo) syncPreview(outputVideo, time, rangeStart, rangeEnd, playing);
 	reference
 		?.invokeMethodAsync("PlaybackChanged", time)
 		.catch(() => clearInterval(timer));
@@ -162,6 +189,13 @@ export function range(start, end) {
 	rangeEnd = end;
 	looping = false;
 	seek(start);
+}
+
+export function pauseSource() {
+	looping = false;
+	localVideo?.pause();
+	player?.pauseVideo?.();
+	outputVideo?.pause();
 }
 
 export function seek(seconds) {
@@ -199,8 +233,8 @@ export function getCaptions(request) {
 	});
 }
 
-export async function exportGif(request, video, subtitles) {
-	const blob = await renderGif(request, video, subtitles);
+export async function exportMedia(request, video, subtitles) {
+	const blob = await renderMedia(request, video, subtitles);
 	if (downloadUrl) URL.revokeObjectURL(downloadUrl);
 	downloadUrl = URL.createObjectURL(blob);
 	const result = { url: downloadUrl, size: blob.size };
@@ -215,6 +249,9 @@ export function dispose() {
 	disposeEncoding();
 	document.removeEventListener("change", fileChangeHandler);
 	localVideo?.pause();
+	outputVideo?.pause();
+	outputVideo?.removeAttribute("src");
+	if (previewUrl) URL.revokeObjectURL(previewUrl);
 	if (localUrl) URL.revokeObjectURL(localUrl);
 	resizeObserver?.disconnect();
 	mutationObserver?.disconnect();
