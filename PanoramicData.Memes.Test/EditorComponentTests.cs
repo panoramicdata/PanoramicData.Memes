@@ -10,6 +10,40 @@ namespace PanoramicData.Memes.Test;
 
 public sealed class EditorComponentTests
 {
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task YouTubePlayerLoadsAfterTheSelectedOrRestoredEditorHasRendered(bool restore)
+	{
+		IRenderedComponent<Editor>? editor = null;
+		string? headingAtLoad = null;
+		var emptyAtLoad = true;
+		using var context = Context(false, onPlayerLoad: () => {
+			headingAtLoad = editor!.Find(".source-stage").ParentElement!.QuerySelector("h3")!.TextContent;
+			emptyAtLoad = editor!.FindAll(".empty-preview").Count > 0;
+		});
+		editor = context.Render<Editor>();
+		editor.WaitForElement(".source-input button:not([disabled])");
+		if (restore)
+		{
+			var project = new MemeProject { SourceUrl = "https://www.youtube.com/watch?v=WboggjN_G-4", Video = new VideoInfo("WboggjN_G-4", "Saved session", 101, 480, 272, []) };
+			await editor.InvokeAsync(() => editor.Instance.ImportProject(JsonSerializer.Serialize(project, new JsonSerializerOptions(JsonSerializerDefaults.Web))));
+		}
+		else
+		{
+			editor.Find("#video-url").Input("https://www.youtube.com/watch?v=WboggjN_G-4");
+			editor.Find(".source-input button").Click();
+		}
+		editor.WaitForAssertion(() => headingAtLoad.Should().Be("YouTube source"));
+		emptyAtLoad.Should().BeFalse();
+		await editor.InvokeAsync(() => editor.Instance.SourcePlayerFailed("YouTube embedding was blocked."));
+		editor.Find(".source-player-error").TextContent.Should().Contain("YouTube embedding was blocked.");
+		editor.Find(".retry-source").Click();
+		editor.WaitForAssertion(() => context.JSInterop.Invocations["load"].Should().HaveCount(2));
+		await editor.InvokeAsync(() => editor.Instance.SourcePlayerReady());
+		editor.FindAll(".source-player-error").Should().BeEmpty();
+	}
+
 	[Fact]
 	public async Task FrameMarkButtonsIncludeOneWholeFrameWithoutSeekingOrPausing()
 	{
@@ -267,12 +301,13 @@ public sealed class EditorComponentTests
 		return editor;
 	}
 
-	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null)
+	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null, Action? onPlayerLoad = null)
 	{
 		var context = new BunitContext();
 		context.JSInterop.Mode = JSRuntimeMode.Loose;
 		var module = context.JSInterop.SetupModule(_ => true);
 		module.Mode = JSRuntimeMode.Loose;
+		module.SetupVoid("load", _ => { onPlayerLoad?.Invoke(); return true; }).SetVoidResult();
 		module.Setup<bool>("checkCompanion", _ => true).SetResult(installed);
 		module.Setup<string?>("getCaptionDefaults", _ => true).SetResult(savedDefaults);
 		module.Setup<SavedMemeSession?>("getActiveSession", _ => true).SetResult(savedSession);

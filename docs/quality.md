@@ -9,8 +9,8 @@ This is a non-packable web application. CI-08's NuGet Trusted Publishing workflo
 ## Verification on 29 November 2026
 
 - Build and Codacy parity: zero warnings and errors.
-- 58 C# validation and component tests pass, with none skipped.
-- 19 JavaScript/WebAssembly tests pass, including real single-thread FFmpeg WASM GIF, H.264 MP4, animated WebP and animated PNG conversions plus the exact JPEG XL worker pipeline verified by an independent libjxl decoder, synchronised preview boundary checks and companion installation detection, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
+- 60 C# validation and component tests pass, with none skipped.
+- 21 JavaScript/WebAssembly tests pass, including real single-thread FFmpeg WASM GIF, H.264 MP4, animated WebP and animated PNG conversions plus the exact JPEG XL worker pipeline verified by an independent libjxl decoder, synchronised preview boundary checks and companion installation detection, fixed extension operations, editor-origin enforcement, media-host restrictions and both caption-discovery cases.
 - The Microsoft collector uses the organisation's shared exclusions in coverage.config, including compiler-generated code and async state machines. Live retrieval and encoding checks are separate from that figure.
 - The exact extension retrieval configuration downloaded both public example videos with credentials omitted and player-script retrieval disabled: WboggjN_G-4, 2,703,954 bytes, 480 by 272, no captions; 3TNpOD6bov8, 17,682,876 bytes, 640 by 360, one English automatic track.
 - The captioned video's JSON3 subtitle file was retrieved successfully. The same WebAssembly core encoded its selected captions into a 5-second 320-by-180 GIF, 902,233 bytes.
@@ -38,3 +38,7 @@ The Codacy coverage token expires on 27 November 2027. Rotate it before expiry. 
 All workflows that run the browser build restore the codec prerequisite, including both CodeQL language jobs. Omitting that step caused an initial security-workflow build failure and is now fixed.
 
 Codacy public API responses can be cached: verify `lastAnalysedCommit.sha` against HEAD, using a fresh query parameter when necessary. The initial cached response incorrectly appeared clean; fresh analysis found issues that were corrected before the final release.
+
+## Restored YouTube player regression
+
+Player creation now runs after Blazor renders the selected or restored editor, inside a stable child component that leaves iframe contents to JavaScript. Reinstating the old restore-time call made the new regression test fail: the player was initialised while the rendered heading was still `Video source`, before the restored `YouTube source` view existed. Restoring the deferred call passes. The source uses an explicit origin-bearing iframe, cues a poster without an immediate seek/pause race, surfaces embed/API errors and permits retry without discarding edits. Offline tests cover successful cueing and blocked-API retry. Browser visual verification remains separate.

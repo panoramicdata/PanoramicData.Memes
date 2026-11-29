@@ -1,0 +1,6 @@
+<div id="youtube-player" class="youtube-player"></div>
+
+@code {
+	// JavaScript owns the iframe inside this stable host.
+	protected override bool ShouldRender() => false;
+}

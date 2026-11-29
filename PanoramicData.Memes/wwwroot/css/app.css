@@ -1071,3 +1071,24 @@ footer {
 .appearance-edit h3 {
 	font-size: 1rem;
 }
+
+.source-player-status,
+.source-player-error {
+	position: absolute;
+	z-index: 1;
+	left: 12px;
+	right: 12px;
+	background: #182018;
+	padding: 12px;
+	border-radius: 6px;
+}
+
+.source-player-status {
+	top: 12px;
+	pointer-events: none;
+}
+
+.source-player-error {
+	bottom: 12px;
+	border: 1px solid #72463e;
+}

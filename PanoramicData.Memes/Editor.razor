@@ -49,8 +49,13 @@
 			<div class="panel-heading"><h2><span class="step">01</span> Pick your moment</h2><span class="muted">@(_video is null ? "Up to 30 seconds" : $"{_video.Width} × {_video.Height} source")</span></div>
 			<div class="dual-preview">
 			<div class="preview-half"><h3>@(string.IsNullOrEmpty(_loadedUrl) ? "Video source" : "YouTube source")</h3><div class="preview-stage source-stage" style="@StageStyle">
-				<div id="youtube-player" class="youtube-player"></div>
+				<YouTubePlayerHost />
 				<video id="local-player" class="youtube-player" controls hidden playsinline></video>
+				@if (!string.IsNullOrEmpty(_loadedUrl))
+				{
+					@if (_sourcePlayerLoading) { <span class="source-player-status" role="status">Loading YouTube player…</span> }
+					@if (_sourcePlayerFailure is not null) { <div class="source-player-error" role="alert"><p>@_sourcePlayerFailure</p><PDButton CssClass="retry-source" IsEnabled="@(!_busy)" Click="RetrySourcePlayer">Retry YouTube player</PDButton></div> }
+				}
 				@if (_video is null)
 				{
 					<div class="empty-preview"><div class="play-symbol">▷</div><h3>Every meme starts somewhere.</h3><p>Paste a YouTube link above to find your moment.</p><span class="pill">ORIGINAL ASPECT RATIO, ALWAYS</span></div>

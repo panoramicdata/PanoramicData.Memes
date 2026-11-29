@@ -124,7 +124,7 @@ public partial class Editor
 			_message = _awaitingLocalFile ? "Session restored. Select the original local video to reconnect it; your captions and clip range are preserved." : "Session restored. Your clip, captions and export settings are ready.";
 			if (_video is not null && !_awaitingLocalFile)
 			{
-				await InvokeBrowserAsync("load", _video, _reference, _range.Start, _range.End).ConfigureAwait(true);
+				QueuePlayerLoad(_video);
 			}
 			_lastAttemptJson = null;
 		}
@@ -136,6 +136,9 @@ public partial class Editor
 
 	private void ApplyProjectState(Guid id, MemeProject project)
 	{
+		_pendingPlayer = null;
+		_sourcePlayerLoading = false;
+		_sourcePlayerFailure = null;
 		_sessionId = id;
 		_video = project.Video;
 		_loadedUrl = project.SourceUrl;

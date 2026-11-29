@@ -81,6 +81,7 @@ public partial class Editor
 		}
 		else
 		{
+			await LoadPendingPlayerAsync().ConfigureAwait(true);
 			await SaveCurrentSessionAsync().ConfigureAwait(true);
 		}
 	}
@@ -131,10 +132,7 @@ public partial class Editor
 			_selected = null;
 			_trackIndex = 0;
 			_playhead = 0;
-			if (_module is not null)
-			{
-				await InvokeBrowserAsync("load", video, _reference, _range.Start, _range.End).ConfigureAwait(true);
-			}
+			QueuePlayerLoad(video);
 			if (_error)
 			{
 				return;

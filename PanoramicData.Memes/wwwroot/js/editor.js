@@ -1,6 +1,7 @@
 import { companion } from "./companion.js";
 import { syncPreview } from "./preview.js";
 import { frameAt } from "./frames.js";
+import { createYouTubePlayer, youtubePosition } from "./youtube.js";
 export { checkCompanion } from "./companion.js";
 export {
 	saveSession,
@@ -29,10 +30,10 @@ let player;
 let timer;
 let reference;
 let rangeStart = 0;
+let cuedStart = 0;
 let rangeEnd = 5;
 let looping = false;
 let downloadUrl;
-let apiReady;
 let resizeObserver;
 let mutationObserver;
 let localVideo;
@@ -173,21 +174,6 @@ function validLocalVideo(video) {
 	);
 }
 
-function youtubeApi() {
-	if (window.YT?.Player) return Promise.resolve();
-	if (!apiReady) {
-		apiReady = new Promise((resolve, reject) => {
-			window.onYouTubeIframeAPIReady = resolve;
-			const script = document.createElement("script");
-			script.src = "https://www.youtube.com/iframe_api";
-			script.onerror = () =>
-				reject(new Error("The YouTube player could not load."));
-			document.head.append(script);
-		});
-	}
-	return apiReady;
-}
-
 export async function load(video, dotnet, start, end) {
 	const generation = ++sourceGeneration;
 	sourceFrames = undefined;
@@ -198,34 +184,49 @@ export async function load(video, dotnet, start, end) {
 		localVideo = undefined;
 	}
 	localSource(undefined, undefined);
-	await youtubeApi();
 	clearInterval(timer);
 	player?.destroy();
+	player = undefined;
 	reference = dotnet;
 	rangeStart = start;
+	cuedStart = start;
 	rangeEnd = end;
 	looping = false;
-	const host = document.getElementById("youtube-player");
-	host.replaceChildren(document.createElement("div"));
-	player = new window.YT.Player(host.firstChild, {
-		videoId: video.id,
-		width: "100%",
-		height: "100%",
-		playerVars: { playsinline: 1, rel: 0, origin: location.origin },
-		events: {
-			onReady: () => {
-				if (generation !== sourceGeneration) return;
-				player.seekTo(start, true);
-				player.pauseVideo();
-				timer = setInterval(tick, 100);
-			},
-			onStateChange: (event) => {
-				if (event.data === 0 && looping)
-					player.seekTo(rangeStart, true);
-			},
-		},
-	});
+	document.getElementById("local-player").hidden = true;
 	prepareOutput(video, generation);
+	const callbacks = sourceCallbacks(generation);
+	const current = await createYouTubePlayer(
+		document.getElementById("youtube-player"),
+		video,
+		start,
+		callbacks,
+	);
+	if (generation !== sourceGeneration) {
+		current?.destroy();
+		return;
+	}
+	player = current;
+}
+
+function sourceCallbacks(generation) {
+	const report = (method, ...args) => {
+		if (generation === sourceGeneration)
+			reference
+				?.invokeMethodAsync(method, ...args)
+				.catch(() => clearInterval(timer));
+	};
+	return {
+		ready: () => {
+			if (generation !== sourceGeneration) return;
+			timer = setInterval(tick, 100);
+			report("SourcePlayerReady");
+		},
+		state: (state) => {
+			if (generation === sourceGeneration && state === 0 && looping)
+				player?.seekTo(rangeStart, true);
+		},
+		error: (message) => report("SourcePlayerFailed", message),
+	};
 }
 
 function prepareOutput(video, generation) {
@@ -273,7 +274,7 @@ function readSourceFrames(video, generation) {
 export function currentFrame() {
 	const seconds = localVideo
 		? localVideo.currentTime
-		: player?.getCurrentTime?.();
+		: youtubePosition(player, cuedStart);
 	return frameAt(sourceFrames, seconds);
 }
 
@@ -287,7 +288,7 @@ export function markRange(start, end) {
 function tick() {
 	const time = localVideo
 		? localVideo.currentTime
-		: player?.getCurrentTime?.();
+		: youtubePosition(player, cuedStart);
 	if (!Number.isFinite(time)) return;
 	if (looping && time >= rangeEnd) {
 		looping = false;
@@ -325,6 +326,10 @@ export function resetSource() {
 	disposeEncoding();
 	player?.destroy();
 	player = undefined;
+	document.getElementById("youtube-player")?.replaceChildren();
+	const sourceVideo = document.getElementById("local-player");
+	if (sourceVideo) sourceVideo.hidden = true;
+
 	localVideo?.removeAttribute("src");
 	localVideo = undefined;
 	outputVideo?.removeAttribute("src");
@@ -341,6 +346,7 @@ export function resetSource() {
 
 export function seek(seconds) {
 	looping = false;
+	cuedStart = seconds;
 	if (localVideo) {
 		localVideo.pause();
 		localVideo.currentTime = seconds;
@@ -351,6 +357,7 @@ export function seek(seconds) {
 }
 
 export function preview(start, end) {
+	cuedStart = start;
 	rangeStart = start;
 	rangeEnd = end;
 	looping = true;
