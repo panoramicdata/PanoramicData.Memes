@@ -49,6 +49,14 @@ test("restored YouTube embeds retain a visible iframe and cue a poster without a
 	events.onReady({ target: instance });
 	assert.deepEqual(calls, [{ videoId: "3TNpOD6bov8", startSeconds: 86.5 }]);
 	assert.equal(ready, true);
+	await assert.rejects(
+		createYouTubePlayer(host, { id: "x".repeat(100000) }, 0, {}),
+		/valid YouTube video/,
+	);
+	await assert.rejects(
+		createYouTubePlayer(host, { id: "bad.videoid" }, 0, {}),
+		/valid YouTube video/,
+	);
 	assert.equal(
 		youtubePosition(
 			{ getPlayerState: () => 5, getCurrentTime: () => 0 },

@@ -54,8 +54,7 @@ export async function createYouTubePlayer(host, video, start, callbacks) {
 }
 
 function createFrame(id, start) {
-	if (!/^[A-Za-z0-9_-]{11}$/.test(id))
-		throw new Error("Choose a valid YouTube video.");
+	if (!validVideoId(id)) throw new Error("Choose a valid YouTube video.");
 	const url = new URL(`https://www.youtube.com/embed/${id}`);
 	url.search = new URLSearchParams({
 		enablejsapi: "1",
@@ -85,4 +84,14 @@ function playerError(code) {
 export function youtubePosition(player, cuedStart) {
 	const state = player?.getPlayerState?.();
 	return state === -1 || state === 5 ? cuedStart : player?.getCurrentTime?.();
+}
+
+function validVideoId(id) {
+	const characters =
+		"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
+	return (
+		typeof id === "string" &&
+		id.length === 11 &&
+		[...id].every((character) => characters.includes(character))
+	);
 }

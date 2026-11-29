@@ -215,7 +215,7 @@ function sourceCallbacks(generation) {
 				?.invokeMethodAsync(method, ...args)
 				.catch(() => clearInterval(timer));
 	};
-	return {
+	const callbacks = {
 		ready: () => {
 			if (generation !== sourceGeneration) return;
 			timer = setInterval(tick, 100);
@@ -227,6 +227,7 @@ function sourceCallbacks(generation) {
 		},
 		error: (message) => report("SourcePlayerFailed", message),
 	};
+	return callbacks;
 }
 
 function prepareOutput(video, generation) {
