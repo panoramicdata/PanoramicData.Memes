@@ -49,7 +49,7 @@
 		<section class="panel preview-panel">
 			<div class="panel-heading"><h2><span class="step">01</span> Pick your moment</h2><span class="muted">@(_video is null ? "Up to 30 seconds" : $"{_video.Width} × {_video.Height} source")</span></div>
 			<div class="dual-preview">
-			<div class="preview-half"><h3>@(string.IsNullOrEmpty(_loadedUrl) ? "Video source" : "YouTube source")</h3><div class="preview-stage source-stage" style="@StageStyle">
+			<div class="preview-half source-half" data-timeline="video"><h3>@(string.IsNullOrEmpty(_loadedUrl) ? "Video source" : "YouTube source")</h3><div class="preview-row"><div class="preview-media"><div class="preview-stage source-stage" style="@StageStyle">
 				<YouTubePlayerHost />
 				<video id="local-player" class="youtube-player" controls hidden playsinline></video>
 				@if (!string.IsNullOrEmpty(_loadedUrl))
@@ -62,7 +62,21 @@
 					<div class="empty-preview"><div class="play-symbol">▷</div><h3>Every meme starts somewhere.</h3><p>Paste a YouTube link above to find your moment.</p><span class="pill">ORIGINAL ASPECT RATIO, ALWAYS</span></div>
 				}
 			</div></div>
-			<div class="preview-half"><h3>Output preview</h3><div class="preview-stage output-stage @(!_inClip ? "outside-clip" : "")" style="@StageStyle">
+				<div class="preview-tools source-tools">
+				@if (_timeline is not null) { <div class="frame-fields"><label class="@(_selectedClipHandle == "in" ? "selected" : "")"><button @onclick='() => SelectClipHandle("in")' aria-pressed='@(_selectedClipHandle == "in")'>In</button><input aria-label="In frame number" type="number" min="1" max="@_timeline.Count" step="1" @bind="_frameRange.Start" @bind:after="InFrameChangedAsync" @onfocus='() => SelectClipHandle("in")' disabled="@_busy" /><span>@SourceClock(_range.Start)</span></label><label class="@(_selectedClipHandle == "out" ? "selected" : "")"><button @onclick='() => SelectClipHandle("out")' aria-pressed='@(_selectedClipHandle == "out")'>Out</button><input aria-label="Out frame number inclusive" type="number" min="1" max="@_timeline.Count" step="1" @bind="_frameRange.End" @bind:after="OutFrameChangedAsync" @onfocus='() => SelectClipHandle("out")' disabled="@_busy" /><span>@SourceClock(_timeline[OutFrame].Start)</span></label></div> }
+				<div class="range-fields" hidden="@(_timeline is not null)"><label>Start <input aria-label="Clip start seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.Start" @bind:after="StartChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label><span class="muted">→</span><label>End <input aria-label="Clip end seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.End" @bind:after="EndChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label></div>
+				<div class="frame-marks"><PDButton CssClass="mark-in" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipIn">Set in here (I)</PDButton><PDButton CssClass="mark-out" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipOut">Set out here (O)</PDButton></div>
+				</div>
+			</div>
+			<div class="timeline video-timeline" data-timeline="video">
+				<div class="timeline-heading"><span>@(_timeline is null ? "VIDEO TIME" : "VIDEO FRAMES")</span><span class="duration-badge">@(DurationLabel)s <span class="muted">/ 30s max</span></span></div>
+				<div class="range-wrap selected-@_selectedClipHandle" id="clip-range" role="group" data-min="@(_timeline is null ? 0 : 1)" data-in="@(_timeline is null ? _range.Start : InFrame)" data-out="@(_timeline is null ? _range.End : OutFrame)" data-max="@(_timeline?.Count ?? _video?.Duration ?? 30)" aria-label="Selected @_selectedClipHandle boundary">
+				@if (_timeline is not null) { <PDRange Range="_frameRange" RangeChanged="FrameRangeChangedAsync" Min="1" Max="@Math.Max(2, _timeline.Count)" MinGap="0" Step="1" Width="_rangeWidth" Height="16" IsEnabled="@(!_busy && _timeline.Count > 1)" /> }
+				else { <PDRange Range="_range" RangeChanged="ChangeRangeAsync" Min="0" Max="@(_video?.Duration ?? 30)" MinGap="0" Step="0" Width="_rangeWidth" Height="16" IsEnabled="@(_video is not null && !_busy)" /> }
+				</div>
+			</div>
+			</div>
+			<div class="preview-half output-half" data-timeline="video"><h3>Output preview</h3><div class="preview-row"><div class="preview-media"><div class="preview-stage output-stage @(!_inClip ? "outside-clip" : "")" style="@StageStyle">
 				<video id="output-player" class="output-player" muted playsinline preload="auto"></video>
 				@if (_video is not null && !_outputReady) { <span class="preview-loading">@(_previewFailure ?? "Preparing output preview… You can select the clip range now.")</span> }
 				<div class="caption-overlay" aria-live="off">
@@ -74,26 +88,11 @@
 					}
 				}
 				</div>
-			</div></div>
-			</div>
-			<div class="playback"><PDButton IsEnabled="@(_video is not null && !_busy)" Click="PreviewAsync">▷ Preview clip</PDButton><span>Source @SourceClock(_sourceTime) @if (_timeline is not null) { <span>· frame @_timeline.Find(_sourceTime + 1e-7)</span> } · Clip @(_inClip ? Time(_playhead) : "—") <span class="muted">/ @Time(Duration)</span></span><label class="outline-toggle"><input type="checkbox" @bind="ShowGuides" /> Position guides</label></div>
-			<div class="frame-marks"><PDButton CssClass="mark-in" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipIn">Set in here (I)</PDButton><PDButton CssClass="mark-out" IsEnabled="@(_video is not null && _frameMarkersReady && !_busy)" Click="MarkClipOut">Set out here (O)</PDButton><span class="help">@_frameMarkerStatus</span></div>
-			<div class="timeline">
-				<div class="timeline-heading"><span>@(_timeline is null ? "CLIP RANGE · SECONDS" : "CLIP FRAMES · INCLUSIVE")</span><span class="duration-badge">@(DurationLabel)s <span class="muted">/ 30s max</span></span></div>
-				<div class="range-wrap selected-@_selectedClipHandle" id="clip-range" role="group" data-min="@(_timeline is null ? 0 : 1)" data-in="@(_timeline is null ? _range.Start : InFrame)" data-out="@(_timeline is null ? _range.End : OutFrame)" data-max="@(_timeline?.Count ?? _video?.Duration ?? 30)" aria-label="Selected @_selectedClipHandle boundary">
-				@if (_timeline is not null) { <PDRange Range="_frameRange" RangeChanged="FrameRangeChangedAsync" Min="1" Max="@Math.Max(2, _timeline.Count)" MinGap="0" Step="1" Width="_rangeWidth" Height="32" IsEnabled="@(!_busy && _timeline.Count > 1)" /> }
-				else { <PDRange Range="_range" RangeChanged="ChangeRangeAsync" Min="0" Max="@(_video?.Duration ?? 30)" MinGap="0" Step="0" Width="_rangeWidth" Height="32" IsEnabled="@(_video is not null && !_busy)" /> }
-				</div>
-				@if (_timeline is not null) {
-				<div class="frame-fields"><label class="@(_selectedClipHandle == "in" ? "selected" : "")"><button @onclick='() => SelectClipHandle("in")' aria-pressed='@(_selectedClipHandle == "in")'>In</button><input aria-label="In frame number" type="number" min="1" max="@_timeline.Count" step="1" @bind="_frameRange.Start" @bind:after="InFrameChangedAsync" @onfocus='() => SelectClipHandle("in")' disabled="@_busy" /><span>@SourceClock(_range.Start)</span></label><label class="@(_selectedClipHandle == "out" ? "selected" : "")"><button @onclick='() => SelectClipHandle("out")' aria-pressed='@(_selectedClipHandle == "out")'>Out</button><input aria-label="Out frame number inclusive" type="number" min="1" max="@_timeline.Count" step="1" @bind="_frameRange.End" @bind:after="OutFrameChangedAsync" @onfocus='() => SelectClipHandle("out")' disabled="@_busy" /><span>@SourceClock(_timeline[OutFrame].Start)</span></label></div>
-				<div class="frame-nudges"><button disabled="@_busy" @onclick="() => NudgeClipHandle(-1)">← 1 frame</button><button disabled="@_busy" @onclick="() => NudgeClipHandle(1)">1 frame →</button></div><p class="help">Inclusive, one-based source frames · @_timeline.Count total · selected @_selectedClipHandle · ←/→ 1 frame · Shift 10 · [ / ] select</p>
-				}
-				<div class="range-fields" hidden="@(_timeline is not null)"><label>Start <input aria-label="Clip start seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.Start" @bind:after="StartChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label><span class="muted">→</span><label>End <input aria-label="Clip end seconds" type="number" min="0" max="@(_video?.Duration ?? 30)" step="any" @bind="_range.End" @bind:after="EndChangedAsync" disabled="@(_video is null || _busy)" /><span>s</span></label></div>
-				<p class="help">Drag either handle or enter exact times. Captions are timed from the start of your clip.</p>
+			</div></div><div class="preview-tools output-tools">			<div class="playback"><PDButton IsEnabled="@(_video is not null && !_busy)" Click="PreviewAsync">▷ Preview clip</PDButton><span>Source @SourceClock(_sourceTime) @if (_timeline is not null) { <span>· frame @_timeline.Find(_sourceTime + 1e-7)</span> } · Clip @(_inClip ? Time(_playhead) : "—") <span class="muted">/ @Time(Duration)</span></span><label class="outline-toggle"><input type="checkbox" @bind="ShowGuides" /> Position guides</label></div></div></div><div class="timeline output-timeline"><label for="output-scrubber">CLIP PLAYHEAD <span>@SourceClock(_playhead) · frame @OutputFrame / @ClipFrameCount</span></label><input id="output-scrubber" aria-label="Output clip playhead" type="range" min="1" max="@Math.Max(1, ClipFrameCount)" step="1" value="@OutputFrame" @oninput="ScrubOutputAsync" disabled="@(_timeline is null || _busy)" /></div></div>
 			</div>
 			@if (_video is not null) { <div class="video-title">@_video.Title</div> }
 		</section>
-		<section class="panel captions-panel">
+		<section class="panel captions-panel" data-timeline="caption">
 			<div class="panel-heading"><h2><span class="step">02</span> Say it your way</h2><span class="count">@_captions.Count captions</span></div>
 			<div class="caption-actions"><PDButton CssClass="subtle" IsEnabled="@(_video is not null && !_busy)" Click="AddCaptionAsync">＋ Add caption</PDButton><span class="muted">No caption limit</span></div>
 			<div class="caption-actions"><PDButton IsEnabled="@(_captions.Count > 0 && !_busy)" Click="SelectAllCaptions">Select all</PDButton><PDButton IsEnabled="@(_selectedIds.Count > 0 && !_busy)" Click="ClearCaptionSelection">Clear selection</PDButton><span class="muted">@_selectedIds.Count selected</span></div>
@@ -124,8 +123,16 @@
 			@if (_selected is not null)
 			{
 				<div class="caption-edit" @key="_selected.Id"><label for="caption-text">Caption text</label><textarea id="caption-text" rows="2" @bind="_selected.Text" @bind:event="oninput" disabled="@_busy" placeholder="Make it memorable…"></textarea>
-					<div class="edit-fields"><label>From (s)<input type="number" min="0" max="@Duration" step="0.1" @bind="_selected.Start" @bind:event="oninput" disabled="@_busy" /></label><label>To (s)<input type="number" min="0" max="@Duration" step="0.1" @bind="_selected.End" @bind:event="oninput" disabled="@_busy" /></label></div>
-					<div class="range-wrap" id="caption-range"><PDRange Range="@(new NumericRange(_selected.Start, _selected.End))" RangeChanged="CaptionRangeChanged" Min="0" Max="@Duration" MinGap="@Math.Min(0.1, Duration)" Step="0.01" Width="_captionWidth" Height="30" IsEnabled="@(!_busy)" /></div>
+					<div class="timeline caption-timeline" data-timeline="caption">
+					@if (_timeline is not null) {
+						<div class="timeline-heading"><span>CAPTION FRAMES · INCLUSIVE</span><span>Clip time · [ / ] In/Out · ←/→ 1 · Shift 10</span></div>
+						<div id="caption-range" class="range-wrap selected-@_selectedCaptionHandle" data-min="1" data-max="@ClipFrameCount" data-in="@CaptionInFrame" data-out="@CaptionOutFrame" role="group" aria-label="Selected caption @_selectedCaptionHandle boundary"><PDRange Range="CaptionFrames" RangeChanged="CaptionFramesChangedAsync" Min="1" Max="@Math.Max(2, ClipFrameCount)" MinGap="0" Step="1" Width="_captionWidth" Height="16" IsEnabled="@(!_busy && ClipFrameCount > 1)" /></div>
+						<div class="frame-fields"><label class="@(_selectedCaptionHandle == "in" ? "selected" : "")"><button @onclick='() => SelectCaptionHandle("in")' aria-pressed='@(_selectedCaptionHandle == "in")'>In</button><input aria-label="Caption In frame number" type="number" min="1" max="@ClipFrameCount" step="1" value="@CaptionInFrame" @onchange="CaptionInChangedAsync" @onfocus='() => SelectCaptionHandle("in")' disabled="@_busy" /><span>@SourceClock(CaptionFrameTime(CaptionInFrame))</span></label><label class="@(_selectedCaptionHandle == "out" ? "selected" : "")"><button @onclick='() => SelectCaptionHandle("out")' aria-pressed='@(_selectedCaptionHandle == "out")'>Out</button><input aria-label="Caption Out frame number inclusive" type="number" min="1" max="@ClipFrameCount" step="1" value="@CaptionOutFrame" @onchange="CaptionOutChangedAsync" @onfocus='() => SelectCaptionHandle("out")' disabled="@_busy" /><span>@SourceClock(CaptionFrameTime(CaptionOutFrame))</span></label></div>
+					} else {
+						<div class="edit-fields"><label>From (s)<input type="number" min="0" max="@Duration" step="0.1" @bind="_selected.Start" @bind:event="oninput" disabled="@_busy" /></label><label>To (s)<input type="number" min="0" max="@Duration" step="0.1" @bind="_selected.End" @bind:event="oninput" disabled="@_busy" /></label></div>
+						<div class="range-wrap" id="caption-range"><PDRange Range="@(new NumericRange(_selected.Start, _selected.End))" RangeChanged="CaptionRangeChanged" Min="0" Max="@Duration" MinGap="@Math.Min(0.1, Duration)" Step="0.01" Width="_captionWidth" Height="16" IsEnabled="@(!_busy)" /></div>
+					}
+					</div>
 				</div>
 			}
 		</section>

@@ -3,18 +3,19 @@ let previews;
 
 export function fitPreviews() {
 	for (const half of document.querySelectorAll(".preview-half")) {
-		if (!half.clientHeight || !half.clientWidth) continue;
+		const media = half.querySelector(".preview-media");
+		if (!media?.clientHeight || !media.clientWidth) continue;
 		const stage = half.querySelector(".preview-stage");
 		const ratio = stage.style.aspectRatio.split("/").map(Number);
-		const available = Math.max(1, half.clientHeight - 22);
+		const available = Math.max(1, media.clientHeight);
 		const width = Math.min(
-			half.clientWidth,
+			media.clientWidth,
 			(available * ratio[0]) / ratio[1],
 		);
 		const source = stage.classList.contains("source-stage");
 		stage.style.width =
 			(source
-				? Math.min(half.clientWidth, Math.max(200, width))
+				? Math.min(media.clientWidth, Math.max(200, width))
 				: width) + "px";
 		stage.style.height =
 			(source

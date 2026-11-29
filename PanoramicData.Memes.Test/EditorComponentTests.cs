@@ -11,6 +11,53 @@ namespace PanoramicData.Memes.Test;
 public sealed class EditorComponentTests
 {
 	[Fact]
+	public async Task CaptionBoundariesAndOutputScrubbingUseClipRelativeVariableDurationFrames()
+	{
+		using var context = Context(false);
+		var editor = Load(context);
+		editor.WaitForElement(".change-video");
+		editor.Find("input[aria-label='Clip start seconds']").Change("1");
+		editor.Find("input[aria-label='Clip end seconds']").Change("1.3");
+		SourceFrame[] frames = [new(0, 0.4), new(0.4, 1), new(1, 1.04), new(1.04, 1.12), new(1.12, 1.3), new(1.3, 1.4)];
+		await editor.InvokeAsync(() => editor.Instance.SourceFramesReady(new SourceFrameMetadata("WboggjN_G-4", 1.4, 25, 0.04) { Frames = frames }));
+		editor.Find(".source-half #clip-range").Should().NotBeNull();
+		editor.Find(".source-half .timeline-heading").TextContent.Should().Contain("VIDEO FRAMES");
+		editor.Find("#output-scrubber").Input("3");
+		editor.WaitForAssertion(() => {
+			context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(1.12);
+			editor.Find(".output-timeline").TextContent.Should().Contain("00:00:00.120").And.Contain("frame 3 / 3");
+		});
+		editor.Find(".caption-actions button").Click();
+		editor.Find("input[aria-label='Caption In frame number']").Change("2");
+		editor.Find("input[aria-label='Caption Out frame number inclusive']").Change("2");
+		editor.Find("#caption-range").ClassList.Should().Contain("selected-out");
+		editor.Find(".caption-timeline .frame-fields").TextContent.Should().Contain("00:00:00.040");
+		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(10));
+		await editor.InvokeAsync(() => editor.Instance.SelectCaptionHandle("in"));
+		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(10));
+		editor.Find("#caption-range").ClassList.Should().Contain("selected-in");
+		editor.Find("input[aria-label='Caption In frame number']").GetAttribute("value").Should().Be("3");
+		editor.Find("input[aria-label='Caption Out frame number inclusive']").GetAttribute("value").Should().Be("3");
+		editor.WaitForAssertion(() => {
+			var project = JsonSerializer.Deserialize<MemeProject>((string)context.JSInterop.Invocations["saveSession"].Last().Arguments[2]!, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+			project.Start.Should().Be(1);
+			project.End.Should().Be(1.3);
+			project.Captions.Single().Start.Should().BeApproximately(0.12, 1e-9);
+			project.Captions.Single().End.Should().BeApproximately(0.3, 1e-9);
+		});
+		await editor.InvokeAsync(() => editor.Instance.SelectCaptionHandle("out"));
+		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(-10));
+		editor.Find("input[aria-label='Caption In frame number']").GetAttribute("value").Should().Be("1");
+		editor.Find("input[aria-label='Caption Out frame number inclusive']").GetAttribute("value").Should().Be("1");
+		await editor.InvokeAsync(() => editor.Instance.MarkCaptionOut());
+		editor.Find("#caption-range").ClassList.Should().Contain("selected-out");
+		editor.Find("input[aria-label='Caption Out frame number inclusive']").GetAttribute("value").Should().Be("3");
+		await editor.InvokeAsync(() => editor.Instance.MarkCaptionIn());
+		editor.Find("#caption-range").ClassList.Should().Contain("selected-in");
+		editor.Find("input[aria-label='Caption In frame number']").GetAttribute("value").Should().Be("3");
+	}
+
+	[Fact]
 	public async Task ViewportPaginationKeepsTheEditedCaptionVisible()
 	{
 		using var context = Context(false);
@@ -82,7 +129,7 @@ public sealed class EditorComponentTests
 		string? headingAtLoad = null;
 		var emptyAtLoad = true;
 		using var context = Context(false, onPlayerLoad: () => {
-			headingAtLoad = editor!.Find(".source-stage").ParentElement!.QuerySelector("h3")!.TextContent;
+			headingAtLoad = editor!.Find(".source-stage").Closest(".source-half")!.QuerySelector("h3")!.TextContent;
 			emptyAtLoad = editor!.FindAll(".empty-preview").Count > 0;
 		});
 		editor = context.Render<Editor>();

@@ -52,3 +52,10 @@ The viewport workspace uses Bootstrap 5.3.9. Source frame-number mapping is test
 Set `MEMES_RENDER_FIXTURES` to an absolute output directory before running the managed suite to export raw rendered workspace markup for five viewport sizes and all six modes. For verification, these fixtures were wrapped with the application CSS and rendered using the shared screenshot skill; the fixtures use placeholder media and do not claim a live YouTube playback test. Visual checks caught and fixed inherited grid alignment, mobile minimum track width and the old caption-table height cap.
 
 Viewport tests cover 1920×1080, 1366×768, 390×844, 320×568 and 740×360 across Source, Output, Clip, Captions, Style and Export modes. Checks include visible control bounds and table overflow. Source video regions use placeholders in this offline layout check. Selected clip boundary and workflow mode are included in session autosave and JSON projects.
+
+
+## Media and caption frame timelines
+
+Video Frames sits directly beneath the source at half the previous track height; desktop frame and playback tools occupy columns beside each preview. The output clip playhead seeks exact source timestamps within the inclusive clip. Caption timing uses one-based clip-relative source frames and an inclusive Out frame, with exact exclusive timestamps retained for rendering and JSON. The focused video or caption panel scopes I/O, bracket selection and one/ten-frame arrow shortcuts; text editing remains unaffected.
+
+The component test uses a non-zero clip start and variable frame durations to verify output seeking, caption-only range changes, boundary clamping, inclusive same-frame intervals and autosaved timestamps. The browser shortcut test verifies that caption steps never call video-boundary operations.

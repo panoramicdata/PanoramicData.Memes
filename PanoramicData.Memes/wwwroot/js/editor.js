@@ -51,6 +51,7 @@ let sourceGeneration = 0;
 let sourceFrames;
 let keyHandler;
 let handleSelection;
+let timelineScope = "video";
 
 export function initialise(dotnet) {
 	reference = dotnet;
@@ -60,11 +61,17 @@ export function initialise(dotnet) {
 	installFilePicker();
 	observeRanges();
 	handleSelection = (event) => {
-		const handle = event.target.closest?.("#clip-range .handle");
+		const scope = event.target.closest?.("[data-timeline]");
+		if (scope) timelineScope = scope.dataset.timeline;
+		const handle = event.target.closest?.(
+			"#clip-range .handle, #caption-range .handle",
+		);
 		if (handle) {
 			handle.focus({ preventScroll: true });
 			reference.invokeMethodAsync(
-				"SelectClipHandle",
+				timelineScope === "caption"
+					? "SelectCaptionHandle"
+					: "SelectClipHandle",
 				handle.classList.contains("start") ? "in" : "out",
 			);
 		}
@@ -77,12 +84,17 @@ function installMarkShortcuts() {
 	keyHandler = (event) => {
 		if (event.ctrlKey || event.altKey || event.metaKey || event.repeat)
 			return;
-		if (event.target.closest?.("input,textarea,select,[contenteditable]"))
+		if (
+			event.target.closest?.("input,textarea,select,[contenteditable]") &&
+			!event.target.closest?.(".frame-fields input")
+		)
 			return;
-		if (timelineKey(event, reference)) return;
-		const operation = { i: "MarkClipIn", o: "MarkClipOut" }[
-			event.key.toLowerCase()
-		];
+		if (timelineKey(event, reference, timelineScope)) return;
+		const operations =
+			timelineScope === "caption"
+				? { i: "MarkCaptionIn", o: "MarkCaptionOut" }
+				: { i: "MarkClipIn", o: "MarkClipOut" };
+		const operation = operations[event.key.toLowerCase()];
 		if (!operation) return;
 		event.preventDefault();
 		reference
@@ -145,7 +157,6 @@ function observeRanges() {
 }
 
 function decorateHandles(element) {
-	if (element.id !== "clip-range") return;
 	for (const handle of element.querySelectorAll(".handle")) {
 		const start = handle.classList.contains("start");
 		handle.setAttribute("tabindex", "0");

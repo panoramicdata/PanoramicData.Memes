@@ -34,3 +34,29 @@ test("timeline shortcuts select boundaries and nudge exact frame counts", () => 
 	]);
 	assert.equal(timelineKey({ key: "a" }, reference), false);
 });
+
+test("caption shortcuts target caption handles and never change the video range", () => {
+	const calls = [];
+	const reference = { invokeMethodAsync: (...args) => calls.push(args) };
+	for (const [key, shiftKey] of [
+		["[", false],
+		["]", false],
+		["ArrowLeft", true],
+		["ArrowRight", false],
+	]) {
+		assert.equal(
+			timelineKey(
+				{ key, shiftKey, preventDefault() {} },
+				reference,
+				"caption",
+			),
+			true,
+		);
+	}
+	assert.deepEqual(calls, [
+		["SelectCaptionHandle", "in"],
+		["SelectCaptionHandle", "out"],
+		["NudgeCaptionHandle", -10],
+		["NudgeCaptionHandle", 1],
+	]);
+});

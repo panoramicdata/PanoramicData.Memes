@@ -1,0 +1,281 @@
+/* Frame timelines and tools stay beside the media on desktop. */
+.workspace .preview-panel {
+	display: grid;
+	grid-template-rows: 25px minmax(0, 1fr);
+}
+
+.dual-preview {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.preview-half {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: 18px minmax(0, 1fr) 42px;
+	align-items: stretch;
+}
+
+.workspace.mode-output .output-half {
+	display: grid;
+}
+
+.preview-half > h3 {
+	margin: 0;
+}
+
+.preview-row {
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 180px;
+	gap: 8px;
+}
+
+.preview-media {
+	min-height: 0;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.preview-tools {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 8px;
+}
+
+.preview-tools .frame-fields {
+	flex-direction: column;
+}
+
+.preview-tools .frame-marks,
+.preview-tools .playback {
+	padding: 0;
+	flex-wrap: wrap;
+	white-space: normal;
+}
+
+.preview-tools .playback {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.preview-tools .outline-toggle {
+	margin: 0;
+}
+
+.preview-tools .frame-marks .btn {
+	padding: 3px 5px;
+}
+
+.timeline-heading,
+.output-timeline label {
+	font-size: 10px;
+	line-height: 14px;
+}
+
+.output-timeline label {
+	display: flex;
+	justify-content: space-between;
+}
+
+.workspace .frame-fields label {
+	display: grid;
+	grid-template-columns: auto 50px minmax(0, 1fr);
+	gap: 3px;
+	font-size: 10px;
+}
+
+.workspace .frame-fields label > span {
+	font-size: 9px;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.workspace .frame-fields input {
+	width: 100%;
+	min-width: 0;
+	padding: 2px;
+	font-size: 11px;
+}
+
+.workspace .frame-fields button {
+	padding: 2px 3px;
+	font-size: 10px;
+}
+
+.workspace .timeline {
+	display: block;
+	padding: 3px 0;
+}
+
+.workspace #output-scrubber {
+	display: block;
+	width: 100%;
+	height: 16px;
+	padding: 0;
+	accent-color: var(--accent);
+	cursor: ew-resize;
+}
+
+.workspace .caption-timeline {
+	margin-top: 4px;
+	flex: 0 0 auto;
+}
+
+.caption-timeline .frame-fields {
+	flex-direction: row;
+	gap: 8px;
+}
+
+.timeline .pd-range {
+	line-height: 0;
+}
+
+.timeline .pd-range svg {
+	display: block;
+}
+
+#clip-range .handle.start,
+#caption-range .handle.start {
+	height: 10px;
+	y: 0;
+}
+
+#clip-range .handle.end,
+#caption-range .handle.end {
+	height: 10px;
+	y: 6px;
+}
+
+#caption-range.selected-in .handle.start,
+#caption-range.selected-out .handle.end {
+	fill: var(--accent);
+	stroke: #fff;
+	stroke-width: 2px;
+	filter: drop-shadow(0 0 3px #c4f366);
+}
+
+@media (max-width: 780px) {
+	.workspace:is(.mode-captions, .mode-style, .mode-export) .preview-panel {
+		display: none;
+	}
+
+	.preview-row {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+		gap: 4px;
+	}
+
+	.preview-tools {
+		gap: 4px;
+	}
+
+	.preview-tools .frame-fields {
+		flex-direction: row;
+	}
+
+	.preview-tools .playback {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.preview-tools .playback > span {
+		flex: 1;
+	}
+
+	.preview-tools .outline-toggle {
+		margin-left: auto;
+	}
+
+	.preview-tools .range-fields {
+		flex-wrap: wrap;
+	}
+
+	.workspace.mode-clip .dual-preview {
+		display: grid;
+		grid-template-rows: minmax(0, 1fr);
+	}
+
+	.workspace.mode-clip .source-half {
+		grid-template-rows: 18px auto 42px;
+		align-content: start;
+	}
+
+	.workspace.mode-clip .source-half .preview-media,
+	.workspace.mode-clip .output-half {
+		display: none;
+	}
+
+	.workspace.mode-clip .preview-row {
+		display: block;
+	}
+
+	.workspace .caption-timeline .timeline-heading > span:last-child {
+		font-size: 8px;
+	}
+}
+
+@media (max-height: 500px) {
+	.workspace .source-half,
+	.workspace .output-half {
+		grid-template-rows: 18px minmax(0, 1fr) 36px;
+	}
+
+	.preview-row {
+		grid-template-columns: minmax(0, 1fr) 180px;
+		grid-template-rows: minmax(0, 1fr);
+	}
+
+	.preview-tools .frame-fields {
+		flex-direction: column;
+	}
+
+	.preview-tools .playback {
+		flex-direction: column;
+	}
+
+	.workspace.mode-output .outline-toggle {
+		position: static;
+	}
+}
+
+:root[data-editing-keyboard="true"] .workspace .preview-panel {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr);
+}
+
+:root[data-editing-keyboard="true"] .workspace .preview-panel > .dual-preview {
+	display: grid;
+}
+
+:root[data-editing-keyboard="true"] .workspace .preview-panel > .panel-heading,
+:root[data-editing-keyboard="true"] .workspace .preview-media,
+:root[data-editing-keyboard="true"] .workspace .preview-half > h3 {
+	display: none;
+}
+
+:root[data-editing-keyboard="true"] .workspace .preview-half {
+	grid-template-rows: auto 36px;
+	align-content: start;
+}
+
+:root[data-editing-keyboard="true"] .workspace .preview-row {
+	display: block;
+}
+
+:root[data-editing-keyboard="true"] .workspace .preview-tools .frame-fields {
+	flex-direction: row;
+}
+
+@media (max-width: 780px) and (min-height: 760px) {
+	.workspace.mode-source .output-half {
+		display: grid;
+	}
+}
+
+:root[data-editing-keyboard="true"] .workspace:is(.mode-captions, .mode-style, .mode-export) .preview-panel {
+	display: none;
+}
