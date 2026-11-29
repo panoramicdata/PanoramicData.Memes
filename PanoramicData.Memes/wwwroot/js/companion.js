@@ -73,13 +73,11 @@ export async function companion(operation, details) {
 	return send(operation, details, 600000);
 }
 
-export async function checkCompanion() {
-	try {
-		const result = await send("hello", {}, 1500);
-		return typeof result?.version === "string";
-	} catch {
-		return false;
-	}
+export function checkCompanion() {
+	return send("hello", {}, 1500).then(
+		(result) => typeof result?.version === "string",
+		() => false,
+	);
 }
 
 export function cancelCompanion() {
