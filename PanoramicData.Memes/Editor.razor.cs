@@ -30,7 +30,8 @@ public partial class Editor
 	private int _trackIndex;
 	private int OutputWidth { get; set; } = 480;
 	private int FramesPerSecond { get; set; } = 15;
-	private MemeOutputFormat OutputFormat { get; set; }
+	private MemeOutputFormat _outputFormat;
+	private MemeOutputFormat OutputFormat { get => _outputFormat; set => _outputFormat = value; }
 	private MemeOutputFormat _downloadFormat;
 	private double _maxSize;
 	private double MaxSizeMegabytes { get => _maxSize; set => _maxSize = value; }

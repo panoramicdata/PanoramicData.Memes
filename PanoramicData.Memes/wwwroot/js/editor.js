@@ -177,8 +177,11 @@ function tick() {
 		if (localVideo) localVideo.pause();
 		else player.pauseVideo();
 	}
-	const playing = localVideo ? !localVideo.paused : player?.getPlayerState?.() === 1;
-	if (outputVideo) syncPreview(outputVideo, time, rangeStart, rangeEnd, playing);
+	const playing = localVideo
+		? !localVideo.paused
+		: player?.getPlayerState?.() === 1;
+	if (outputVideo)
+		syncPreview(outputVideo, time, rangeStart, rangeEnd, playing);
 	reference
 		?.invokeMethodAsync("PlaybackChanged", time)
 		.catch(() => clearInterval(timer));

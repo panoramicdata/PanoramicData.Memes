@@ -1,8 +1,9 @@
 export function previewPosition(seconds, start, end) {
-	return {
+	const position = {
 		visible: Number.isFinite(seconds) && seconds >= start && seconds < end,
 		relativeTime: seconds - start,
 	};
+	return position;
 }
 
 export function syncPreview(video, seconds, start, end, playing) {
@@ -18,6 +19,7 @@ export function syncPreview(video, seconds, start, end, playing) {
 }
 
 function alignOutput(video, seconds, playing) {
-	if (Math.abs(video.currentTime - seconds) > 0.12) video.currentTime = seconds;
+	if (Math.abs(video.currentTime - seconds) > 0.12)
+		video.currentTime = seconds;
 	if (playing && video.paused) video.play().catch(() => video.pause());
 }

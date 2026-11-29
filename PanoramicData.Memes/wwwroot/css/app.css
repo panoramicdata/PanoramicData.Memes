@@ -168,10 +168,7 @@ main {
 	gap: 16px;
 }
 
-.preview-half h3 {
-	font-size: 0.85rem;
-	margin: 0 0 8px;
-}
+
 
 .preview-stage.output-stage {
 	background: #000;
@@ -185,10 +182,7 @@ main {
 	object-fit: contain;
 }
 
-.outside-clip .output-player,
-.outside-clip .caption-overlay {
-	visibility: hidden;
-}
+
 
 .preview-loading {
 	position: absolute;
@@ -1008,4 +1002,14 @@ footer {
 	flex-wrap: wrap;
 	gap: 16px;
 	margin: 16px 0;
+}
+
+.preview-half h3 {
+	font-size: 0.85rem;
+	margin: 0 0 8px;
+}
+
+.outside-clip .output-player,
+.outside-clip .caption-overlay {
+	visibility: hidden;
 }

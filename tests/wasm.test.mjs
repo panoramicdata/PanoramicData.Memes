@@ -46,10 +46,24 @@ test("single-thread WebAssembly encodes captioned GIF and H.264 MP4 output", asy
 function verifyMp4(core) {
 	core.reset();
 	const mp4Exit = core.exec(
-		"-f", "lavfi", "-i", "testsrc=size=160x90:rate=5",
-		"-t", "1", "-vf", "subtitles=caption.srt:fontsdir=.,scale=160:90",
-		"-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
-		"-movflags", "+faststart", "-y", "test.mp4",
+		"-f",
+		"lavfi",
+		"-i",
+		"testsrc=size=160x90:rate=5",
+		"-t",
+		"1",
+		"-vf",
+		"subtitles=caption.srt:fontsdir=.,scale=160:90",
+		"-c:v",
+		"libx264",
+		"-preset",
+		"ultrafast",
+		"-pix_fmt",
+		"yuv420p",
+		"-movflags",
+		"+faststart",
+		"-y",
+		"test.mp4",
 	);
 	assert.equal(mp4Exit, 0);
 	const mp4 = core.FS.readFile("test.mp4");

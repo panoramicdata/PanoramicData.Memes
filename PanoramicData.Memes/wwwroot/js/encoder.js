@@ -49,7 +49,9 @@ async function sourceBytes(video) {
 }
 
 export async function previewSource(video) {
-	return URL.createObjectURL(new Blob([await sourceBytes(video)], { type: "video/mp4" }));
+	return URL.createObjectURL(
+		new Blob([await sourceBytes(video)], { type: "video/mp4" }),
+	);
 }
 
 export async function renderMedia(request, video, subtitles) {
@@ -65,9 +67,10 @@ export async function renderMedia(request, video, subtitles) {
 }
 
 async function fitMedia(ffmpeg, request) {
-	const output = request.format === 1
-		? { path: "meme.mp4", type: "video/mp4" }
-		: { path: "meme.gif", type: "image/gif" };
+	const output =
+		request.format === 1
+			? { path: "meme.mp4", type: "video/mp4" }
+			: { path: "meme.gif", type: "image/gif" };
 	let width = request.width;
 	let fps = request.framesPerSecond;
 	while (width >= 64 && fps >= 1) {
@@ -114,13 +117,33 @@ async function encode(ffmpeg, request, width, fps) {
 async function encodeMp4(ffmpeg, request, width, fps) {
 	const filter = `fps=${fps},scale=${Math.floor(width / 2) * 2}:-2:flags=lanczos,setsar=1,ass=captions.ass:fontsdir=.`;
 	const code = await ffmpeg.exec([
-		"-ss", String(request.start), "-i", "source.mp4",
-		"-t", String(request.end - request.start), "-vf", filter,
-		"-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
-		"-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
-		"-y", "meme.mp4",
+		"-ss",
+		String(request.start),
+		"-i",
+		"source.mp4",
+		"-t",
+		String(request.end - request.start),
+		"-vf",
+		filter,
+		"-c:v",
+		"libx264",
+		"-preset",
+		"ultrafast",
+		"-pix_fmt",
+		"yuv420p",
+		"-c:a",
+		"aac",
+		"-b:a",
+		"128k",
+		"-movflags",
+		"+faststart",
+		"-y",
+		"meme.mp4",
 	]);
-	if (code !== 0) throw new Error("The browser could not encode this MP4. Try a smaller width or shorter clip.");
+	if (code !== 0)
+		throw new Error(
+			"The browser could not encode this MP4. Try a smaller width or shorter clip.",
+		);
 }
 
 export function cancelEncoding() {
