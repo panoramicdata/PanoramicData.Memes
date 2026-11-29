@@ -34,3 +34,5 @@ The Codacy coverage token expires on 27 November 2027. Rotate it before expiry. 
 - FFprobe in the pinned browser core returns -1 after producing complete JSON. Frame discovery validates that output; the real WASM test verifies all 45 timestamps in a synthetic 3-second clip.
 - IndexedDB tests reopen the database, resume independent sessions and surface denied storage. Component tests verify JSON autosave and automatic session restore.
 - Build first, then use `dotnet test --project PanoramicData.Memes.Test -c Release --no-build`. Do not forward MSBuild flags such as `-m:1` or `-nodeReuse:false` through Microsoft.Testing.Platform; they are test arguments there and can run zero tests.
+
+All workflows that run the browser build restore the codec prerequisite, including both CodeQL language jobs. Omitting that step caused an initial security-workflow build failure and is now fixed.
