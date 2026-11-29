@@ -143,13 +143,7 @@ export function renderMedia(request, video, subtitles, report) {
 	);
 }
 
-export async function renderWithEngine(
-	ffmpeg,
-	request,
-	video,
-	subtitles,
-	report,
-) {
+export async function renderWithEngine(ffmpeg, request, video, ass, report) {
 	const notify = report ?? ignoreProgress;
 	let stage = "Preparing export";
 	const update = (percent, label) => {
@@ -173,7 +167,7 @@ export async function renderWithEngine(
 			"source.mp4",
 			(await sourceBytes(video)).slice(),
 		);
-		await ffmpeg.writeFile("captions.ass", subtitles);
+		await ffmpeg.writeFile("captions.ass", ass);
 		return await fitMedia(ffmpeg, request, video, update);
 	} finally {
 		ffmpeg.off("progress", progress);
