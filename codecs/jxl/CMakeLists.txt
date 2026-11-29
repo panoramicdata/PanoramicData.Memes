@@ -17,6 +17,7 @@ set_target_properties(encoder PROPERTIES SUFFIX ".js")
 target_link_options(encoder PRIVATE -O3 --no-entry
   "-sMODULARIZE=1" "-sEXPORT_ES6=1" "-sENVIRONMENT=web,worker,node"
   "-sALLOW_MEMORY_GROWTH=1" "-sMAXIMUM_MEMORY=2147483648" "-sFILESYSTEM=0"
+  "-sSTACK_SIZE=8388608" "-sSTACK_OVERFLOW_CHECK=2"
   "-sEXPORTED_FUNCTIONS=['_jxl_create','_jxl_add','_jxl_finish','_jxl_size','_jxl_data','_jxl_destroy','_malloc','_free']"
   "-sEXPORTED_RUNTIME_METHODS=['HEAPU8']")
 add_executable(inspect inspect.cpp)
@@ -24,4 +25,5 @@ target_link_libraries(inspect PRIVATE jxl)
 set_target_properties(inspect PROPERTIES SUFFIX ".js")
 target_link_options(inspect PRIVATE -O3 "-sMODULARIZE=1" "-sEXPORT_ES6=1"
   "-sENVIRONMENT=node" "-sALLOW_MEMORY_GROWTH=1" "-sINVOKE_RUN=0"
+  "-sSTACK_SIZE=8388608" "-sSTACK_OVERFLOW_CHECK=2"
   "-sEXPORTED_RUNTIME_METHODS=['FS','callMain']")

@@ -31,6 +31,7 @@ jobs:
           docker rm "$container"
       - run: node scripts/test-jxl-codec.mjs
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: jpeg-xl-codec
           path: temp/jxl-codec

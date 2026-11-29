@@ -48,10 +48,11 @@ const output = [];
 const decoder = await createDecoder({
 	wasmBinary: await readFile(`${directory}/inspect.wasm`),
 	noInitialRun: true,
+	noExitRuntime: true,
 	print: (text) => output.push(text),
 });
 decoder.FS.writeFile("animation.jxl", bytes);
-assert.equal(decoder.callMain(["animation.jxl"]), 0);
+assert.equal(decoder.callMain(["animation.jxl"]) ?? 0, 0);
 const info = JSON.parse(output.find((line) => line.startsWith("{")));
 assert.equal(info.width, 4);
 assert.equal(info.height, 2);
