@@ -2,6 +2,7 @@
 #include <jxl/color_encoding.h>
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 struct Animation {
@@ -27,13 +28,11 @@ static bool drain(Animation* animation) {
 	return !animation->failed;
 }
 
-extern "C" {
+static bool valid_options(uint32_t width, uint32_t height, uint32_t ticks, int quality) {
+	return width > 0 && height > 0 && width <= 1920 && height <= 8192 && ticks > 0 && quality >= 1 && quality <= 100;
+}
 
-Animation* jxl_create(uint32_t width, uint32_t height, uint32_t ticks_per_second, int quality) {
-	if (width == 0 || height == 0 || width > 1920 || height > 8192 || ticks_per_second == 0 || quality < 1 || quality > 100) return nullptr;
-	auto* animation = new Animation();
-	animation->encoder = JxlEncoderCreate(nullptr);
-	if (!animation->encoder) { delete animation; return nullptr; }
+static bool set_image_info(Animation* animation, uint32_t width, uint32_t height, uint32_t ticks, int quality) {
 	JxlBasicInfo info;
 	JxlEncoderInitBasicInfo(&info);
 	info.xsize = width;
@@ -42,30 +41,45 @@ Animation* jxl_create(uint32_t width, uint32_t height, uint32_t ticks_per_second
 	info.num_color_channels = 3;
 	info.num_extra_channels = 1;
 	info.alpha_bits = 8;
-	info.uses_original_profile = quality == 100 ? JXL_TRUE : JXL_FALSE;
+	info.uses_original_profile = quality == 100;
 	info.have_animation = JXL_TRUE;
-	info.animation.tps_numerator = ticks_per_second;
+	info.animation.tps_numerator = ticks;
 	info.animation.tps_denominator = 1;
 	info.animation.num_loops = 0;
 	JxlColorEncoding color;
 	JxlColorEncodingSetToSRGB(&color, JXL_FALSE);
-	if (JxlEncoderSetBasicInfo(animation->encoder, &info) != JXL_ENC_SUCCESS || JxlEncoderSetColorEncoding(animation->encoder, &color) != JXL_ENC_SUCCESS) {
-		delete animation;
-		return nullptr;
-	}
+	return JxlEncoderSetBasicInfo(animation->encoder, &info) == JXL_ENC_SUCCESS
+		&& JxlEncoderSetColorEncoding(animation->encoder, &color) == JXL_ENC_SUCCESS;
+}
+
+static bool set_frame_settings(Animation* animation, int quality) {
 	animation->settings = JxlEncoderFrameSettingsCreate(animation->encoder, nullptr);
-	if (!animation->settings) { delete animation; return nullptr; }
+	if (!animation->settings) return false;
 	const float distance = quality == 100 ? 0.0f : 0.1f + static_cast<float>(100 - quality) * 0.09f;
-	if (JxlEncoderSetFrameDistance(animation->settings, distance) != JXL_ENC_SUCCESS || JxlEncoderSetFrameLossless(animation->settings, quality == 100 ? JXL_TRUE : JXL_FALSE) != JXL_ENC_SUCCESS || JxlEncoderFrameSettingsSetOption(animation->settings, JXL_ENC_FRAME_SETTING_EFFORT, 3) != JXL_ENC_SUCCESS) {
-		delete animation;
-		return nullptr;
-	}
+	return JxlEncoderSetFrameDistance(animation->settings, distance) == JXL_ENC_SUCCESS
+		&& JxlEncoderSetFrameLossless(animation->settings, quality == 100) == JXL_ENC_SUCCESS
+		&& JxlEncoderFrameSettingsSetOption(animation->settings, JXL_ENC_FRAME_SETTING_EFFORT, 3) == JXL_ENC_SUCCESS;
+}
+
+static bool valid_frame(Animation* animation, const uint8_t* pixels, size_t length, uint32_t duration) {
+	return animation && !animation->failed && !animation->closed && pixels && length == animation->frame_bytes && duration > 0;
+}
+
+extern "C" {
+
+Animation* jxl_create(uint32_t width, uint32_t height, uint32_t ticks_per_second, int quality) {
+	if (!valid_options(width, height, ticks_per_second, quality)) return nullptr;
+	auto animation = std::make_unique<Animation>();
+	animation->encoder = JxlEncoderCreate(nullptr);
+	if (!animation->encoder) return nullptr;
+	if (!set_image_info(animation.get(), width, height, ticks_per_second, quality)) return nullptr;
+	if (!set_frame_settings(animation.get(), quality)) return nullptr;
 	animation->frame_bytes = static_cast<size_t>(width) * height * 4;
-	return animation;
+	return animation.release();
 }
 
 int jxl_add(Animation* animation, const uint8_t* pixels, size_t length, uint32_t duration, int last) {
-	if (!animation || animation->failed || animation->closed || !pixels || length != animation->frame_bytes || duration == 0) return 0;
+	if (!valid_frame(animation, pixels, length, duration)) return 0;
 	JxlFrameHeader header;
 	JxlEncoderInitFrameHeader(&header);
 	header.duration = duration;

@@ -23,27 +23,30 @@ static bool allocate_image(JxlDecoder* decoder, Decoded& decoded) {
 	return JxlDecoderSetImageOutBuffer(decoder, &format, decoded.pixels.data(), size) == JXL_DEC_SUCCESS;
 }
 
-static bool inspect(JxlDecoder* decoder, Decoded& decoded) {
-	for (;;) {
+static int decode_step(JxlDecoder* decoder, Decoded& decoded) {
 		switch (JxlDecoderProcessInput(decoder)) {
 			case JXL_DEC_BASIC_INFO:
-				if (JxlDecoderGetBasicInfo(decoder, &decoded.info) != JXL_DEC_SUCCESS) return false;
-				break;
+				return JxlDecoderGetBasicInfo(decoder, &decoded.info) == JXL_DEC_SUCCESS;
 			case JXL_DEC_FRAME:
-				if (JxlDecoderGetFrameHeader(decoder, &decoded.frame) != JXL_DEC_SUCCESS) return false;
-				break;
+				return JxlDecoderGetFrameHeader(decoder, &decoded.frame) == JXL_DEC_SUCCESS;
 			case JXL_DEC_NEED_IMAGE_OUT_BUFFER:
-				if (!allocate_image(decoder, decoded)) return false;
-				break;
+				return allocate_image(decoder, decoded);
 			case JXL_DEC_FULL_IMAGE:
 				decoded.frames++;
 				decoded.duration += decoded.frame.duration;
 				decoded.colors.insert(decoded.colors.end(), decoded.pixels.begin(), decoded.pixels.begin() + 3);
-				break;
-			case JXL_DEC_SUCCESS: return true;
-			default: return false;
+				return 1;
+			case JXL_DEC_SUCCESS: return 2;
+			default: return 0;
 		}
 	}
+
+static bool inspect(JxlDecoder* decoder, Decoded& decoded) {
+	int state = 1;
+	while (state == 1) {
+		state = decode_step(decoder, decoded);
+	}
+	return state == 2;
 }
 
 int main(int argc, char** argv) {
