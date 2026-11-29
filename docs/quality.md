@@ -42,3 +42,5 @@ Codacy public API responses can be cached: verify `lastAnalysedCommit.sha` again
 ## Restored YouTube player regression
 
 Player creation now runs after Blazor renders the selected or restored editor, inside a stable child component that leaves iframe contents to JavaScript. Reinstating the old restore-time call made the new regression test fail: the player was initialised while the rendered heading was still `Video source`, before the restored `YouTube source` view existed. Restoring the deferred call passes. The source uses an explicit origin-bearing iframe, cues a poster without an immediate seek/pause race, surfaces embed/API errors and permits retry without discarding edits. Offline tests cover successful cueing and blocked-API retry. Browser visual verification remains separate.
+
+Pages artifact readiness checks inspect the actual artifact ID and byte size, rather than `total_count`: GitHub once returned a positive total with an empty metadata array, causing deploy-pages to fail on `size_in_bytes`.
