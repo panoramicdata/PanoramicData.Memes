@@ -6,7 +6,14 @@ let lastApplied = 0;
 const ownerKey = "panoramic-memes-tab-link";
 function rememberOwner(id, url) {
 	try {
-		sessionStorage.setItem(ownerKey, JSON.stringify({ id, url }));
+		const previous = JSON.parse(sessionStorage.getItem(ownerKey));
+		const urls =
+			previous?.id === id ? (previous.urls ?? [previous.url]) : [];
+		urls.push(url);
+		sessionStorage.setItem(
+			ownerKey,
+			JSON.stringify({ id, url, urls: urls.slice(-8) }),
+		);
 		return true;
 	} catch (error) {
 		return false;
@@ -51,7 +58,8 @@ export function readLinkedSession() {
 	} catch (error) {
 		return null;
 	}
-	if (!owner?.id || owner.url !== location.href) return null;
+	if (!owner?.id || !(owner.urls ?? [owner.url]).includes(location.href))
+		return null;
 	return getSession(owner.id);
 }
 export function disposeProjectLinkSync() {

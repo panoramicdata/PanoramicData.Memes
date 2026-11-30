@@ -131,3 +131,20 @@ test("an older compression result cannot overwrite a more recent edit", async ()
 		disposeProjectLinkSync();
 	}
 });
+
+test("reload retains ownership when a pending link update finishes after navigation starts", async () => {
+	const state = surface();
+	await saveSession("reload-race", "Mine", '{"name":"Latest"}');
+	scheduleProjectLink('{"name":"Before"}', "reload-race", state.reference);
+	await pause(350);
+	const requestedUrl = location.href;
+	scheduleProjectLink('{"name":"Latest"}', "reload-race", state.reference);
+	await pause(650);
+	assert.notEqual(location.href, requestedUrl);
+	location.href = requestedUrl;
+	state.navigation.type = "reload";
+	assert.equal((await readLinkedSession()).id, "reload-race");
+	state.navigation.type = "navigate";
+	assert.equal(await readLinkedSession(), null);
+	disposeProjectLinkSync();
+});
