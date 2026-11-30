@@ -15,31 +15,7 @@ test("MP4s are silent by default, can retain audio, and preserve fractional fram
 	});
 	for (const includeAudio of [undefined, false, true]) {
 		const request = { start: 0, end: 1, includeAudio };
-		core.reset();
-		assert.equal(
-			core.exec(
-				"-f",
-				"lavfi",
-				"-i",
-				"color=black:size=160x90:rate=5",
-				"-f",
-				"lavfi",
-				"-i",
-				"sine=frequency=440:sample_rate=44100",
-				"-t",
-				"1",
-				"-vf",
-				frameRateFilter(request, 30000 / 1001),
-				"-c:v",
-				"libx264",
-				"-pix_fmt",
-				"yuv420p",
-				...mp4AudioOptions(request, 30000 / 1001),
-				"-y",
-				"audio-test.mp4",
-			),
-			0,
-		);
+		renderMp4(core, request);
 		core.reset();
 		core.ffprobe(
 			"-v",
@@ -66,3 +42,31 @@ test("MP4s are silent by default, can retain audio, and preserve fractional fram
 		);
 	}
 });
+
+function renderMp4(core, request) {
+	core.reset();
+	assert.equal(
+		core.exec(
+			"-f",
+			"lavfi",
+			"-i",
+			"color=black:size=160x90:rate=5",
+			"-f",
+			"lavfi",
+			"-i",
+			"sine=frequency=440:sample_rate=44100",
+			"-t",
+			"1",
+			"-vf",
+			frameRateFilter(request, 30000 / 1001),
+			"-c:v",
+			"libx264",
+			"-pix_fmt",
+			"yuv420p",
+			...mp4AudioOptions(request, 30000 / 1001),
+			"-y",
+			"audio-test.mp4",
+		),
+		0,
+	);
+}

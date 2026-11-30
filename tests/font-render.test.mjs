@@ -31,27 +31,7 @@ test("encoded caption ink matches the browser preview at three output sizes", as
 		[480, 154, 35],
 		[960, 307, 70],
 	]) {
-		const height = (width * 270) / 480;
-		core.reset();
-		assert.equal(
-			core.exec(
-				"-f",
-				"lavfi",
-				"-i",
-				`color=black:size=${width}x${Math.round(height)}:rate=1`,
-				"-vf",
-				"ass=caption.ass:fontsdir=.",
-				"-frames:v",
-				"1",
-				"-f",
-				"rawvideo",
-				"-pix_fmt",
-				"rgb24",
-				"-y",
-				"caption.raw",
-			),
-			0,
-		);
+		renderCaption(core, width);
 		const ink = inkBounds(core.FS.readFile("caption.raw"), width);
 		assert.ok(
 			Math.abs(ink.width - inkWidth) <= 2,
@@ -79,4 +59,28 @@ function inkBounds(pixels, width) {
 		bottom = Math.max(bottom, y);
 	}
 	return { width: right - left + 1, height: bottom - top + 1 };
+}
+
+function renderCaption(core, width) {
+	const height = (width * 270) / 480;
+	core.reset();
+	assert.equal(
+		core.exec(
+			"-f",
+			"lavfi",
+			"-i",
+			`color=black:size=${width}x${Math.round(height)}:rate=1`,
+			"-vf",
+			"ass=caption.ass:fontsdir=.",
+			"-frames:v",
+			"1",
+			"-f",
+			"rawvideo",
+			"-pix_fmt",
+			"rgb24",
+			"-y",
+			"caption.raw",
+		),
+		0,
+	);
 }
