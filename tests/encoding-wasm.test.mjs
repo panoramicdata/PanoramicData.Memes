@@ -253,6 +253,79 @@ async function assertRepeatMetadata(bytes, format, loop) {
 }
 
 async function verifyEffectFrames(core) {
+	createWhiteSource(core);
+	const request = {
+		start: 0,
+		end: 1,
+		width: 160,
+		framesPerSecond: 5,
+		maxSizeMegabytes: 0,
+		quality: 100,
+		effects: {
+			startBlackFrames: 2,
+			fadeInFrames: 2,
+			fadeOutFrames: 2,
+			endBlackFrames: 2,
+		},
+	};
+	for (const format of [0, 1, 3, 4])
+		await verifyEffectFormat(core, request, format);
+}
+
+async function verifyEffectFormat(core, request, format) {
+	const result = await renderWithEngine(
+		adapter(core),
+		{ ...request, format },
+		{ id: "effect-source", width: 160, height: 90 },
+		subtitles.replace("SIZE TARGET TEST", ""),
+	);
+	const bytes = new Uint8Array(await result.blob.arrayBuffer());
+	if (format === 4) {
+		await verifyJxl(bytes, {
+			frames: 9,
+			width: 160,
+			height: 90,
+			duration: 1.8,
+			loopCount: 0,
+		});
+		return;
+	}
+	verifyEffectPixels(core, bytes, format);
+}
+
+function verifyEffectPixels(core, bytes, format) {
+	const pixels = decodeEffectPixels(core, bytes);
+	const frameSize = 160 * 90 * 3;
+	assert.equal(
+		pixels.length / frameSize,
+		9,
+		"padding retained for format " + format,
+	);
+	for (const frame of [0, 1, 2, 6, 7, 8])
+		assert.ok(
+			pixels[frame * frameSize + 100] < 10,
+			"black frame " +
+				frame +
+				" format " +
+				format +
+				" samples=" +
+				Array.from(
+					{ length: 9 },
+					(_, index) => pixels[index * frameSize + 100],
+				).join(","),
+		);
+	assert.ok(pixels[4 * frameSize + 100] > 240, "middle frame stays white");
+	assert.ok(
+		pixels[3 * frameSize + 100] > 80 && pixels[3 * frameSize + 100] < 180,
+		"fade-in frame is intermediate",
+	);
+	assert.ok(
+		pixels[5 * frameSize + 100] > 80 && pixels[5 * frameSize + 100] < 180,
+		"fade-out frame is intermediate",
+	);
+}
+
+function createWhiteSource(core) {
 	core.reset();
 	assert.equal(
 		core.exec(
@@ -276,89 +349,26 @@ async function verifyEffectFrames(core) {
 		{ arrayBuffer: async () => source.slice().buffer },
 		"effect-source",
 	);
-	const request = {
-		start: 0,
-		end: 1,
-		width: 160,
-		framesPerSecond: 5,
-		maxSizeMegabytes: 0,
-		quality: 100,
-		effects: {
-			startBlackFrames: 2,
-			fadeInFrames: 2,
-			fadeOutFrames: 2,
-			endBlackFrames: 2,
-		},
-	};
-	for (const format of [0, 1, 3, 4]) {
-		const result = await renderWithEngine(
-			adapter(core),
-			{ ...request, format },
-			{ id: "effect-source", width: 160, height: 90 },
-			subtitles.replace("SIZE TARGET TEST", ""),
-		);
-		const bytes = new Uint8Array(await result.blob.arrayBuffer());
-		if (format === 4) {
-			await verifyJxl(bytes, {
-				frames: 9,
-				width: 160,
-				height: 90,
-				duration: 1.8,
-				loopCount: 0,
-			});
-			continue;
-		}
-		core.FS.writeFile("effect-output", bytes);
-		core.reset();
-		assert.equal(
-			core.exec(
-				"-i",
-				"effect-output",
-				"-an",
-				"-vsync",
-				"0",
-				"-f",
-				"rawvideo",
-				"-pix_fmt",
-				"rgb24",
-				"-y",
-				"effect.rgb",
-			),
-			0,
-		);
-		const pixels = core.FS.readFile("effect.rgb");
-		const frameSize = 160 * 90 * 3;
-		assert.equal(
-			pixels.length / frameSize,
-			9,
-			"padding retained for format " + format,
-		);
-		for (const frame of [0, 1, 2, 6, 7, 8])
-			assert.ok(
-				pixels[frame * frameSize + 100] < 10,
-				"black frame " +
-					frame +
-					" format " +
-					format +
-					" samples=" +
-					Array.from(
-						{ length: 9 },
-						(_, index) => pixels[index * frameSize + 100],
-					).join(","),
-			);
-		assert.ok(
-			pixels[4 * frameSize + 100] > 240,
-			"middle frame stays white",
-		);
-		assert.ok(
-			pixels[3 * frameSize + 100] > 80 &&
-				pixels[3 * frameSize + 100] < 180,
-			"fade-in frame is intermediate",
-		);
-		assert.ok(
-			pixels[5 * frameSize + 100] > 80 &&
-				pixels[5 * frameSize + 100] < 180,
-			"fade-out frame is intermediate",
-		);
-	}
+}
+
+function decodeEffectPixels(core, bytes) {
+	core.FS.writeFile("effect-output", bytes);
+	core.reset();
+	assert.equal(
+		core.exec(
+			"-i",
+			"effect-output",
+			"-an",
+			"-vsync",
+			"0",
+			"-f",
+			"rawvideo",
+			"-pix_fmt",
+			"rgb24",
+			"-y",
+			"effect.rgb",
+		),
+		0,
+	);
+	return core.FS.readFile("effect.rgb");
 }

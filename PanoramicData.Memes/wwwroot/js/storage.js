@@ -75,13 +75,13 @@ export async function listSessions() {
 		);
 }
 
-export function downloadProject(json) {
+export function downloadProject(json, fileName) {
 	const url = URL.createObjectURL(
 		new Blob([json], { type: "application/json" }),
 	);
 	const anchor = document.createElement("a");
 	anchor.href = url;
-	anchor.download = "panoramic-meme-project.json";
+	anchor.download = fileName ?? "panoramic-meme-project.json";
 	anchor.click();
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -164,8 +164,8 @@ export function saveCaptionDefaults(json) {
 }
 
 export function getProjectDefaults() {
- return localStorage.getItem("panoramic-memes-project-defaults");
+	return localStorage.getItem("panoramic-memes-project-defaults");
 }
 export function saveProjectDefaults(json) {
- localStorage.setItem("panoramic-memes-project-defaults",json);
+	localStorage.setItem("panoramic-memes-project-defaults", json);
 }

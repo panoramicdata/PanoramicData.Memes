@@ -5,7 +5,7 @@ namespace PanoramicData.Memes;
 
 public partial class Editor
 {
-	private ClipEffects _effects = ClipEffects.CreateDefault();
+	private readonly ClipEffects _effects = ClipEffects.CreateDefault();
 	private int RenderFrameCount => Math.Max(1, (int)Math.Ceiling(Duration * FramesPerSecond - 1e-9));
 	private int PaddedFrameCount => (ClipFrameCount > 0 ? ClipFrameCount : RenderFrameCount) + _effects.StartBlackFrames + _effects.EndBlackFrames;
 	private double OutputPlaybackTime => Math.Clamp((_paddingPosition ?? _playhead) + _effects.StartBlackFrames / (double)FramesPerSecond, 0, PaddedDuration);

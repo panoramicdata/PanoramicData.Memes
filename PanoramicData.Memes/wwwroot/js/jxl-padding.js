@@ -1,17 +1,10 @@
 import { effectCounts } from "./clip-effects.js";
-export async function paddedRgba(
-	request,
-	width,
-	height,
-	fps,
-	first,
-	count,
-	extract,
-) {
+export async function paddedRgba(request, batch, extract) {
+	const { width, height, fps, first, count } = batch;
 	const [start, fadeIn, fadeOut] = effectCounts(request);
 	const contentFrames = Math.max(
 		1,
-		Math.ceil((request.end - request.start) * fps - 1e-9),
+		Math.ceil((request.end - request.start) * fps - 0.000000001),
 	);
 	const frameBytes = width * height * 4;
 	const result = new Uint8Array(count * frameBytes);

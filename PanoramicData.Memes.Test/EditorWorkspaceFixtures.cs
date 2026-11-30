@@ -2,9 +2,9 @@ using Bunit;
 
 namespace PanoramicData.Memes.Test;
 
-public sealed partial class EditorComponentTests
+internal static class EditorWorkspaceFixtures
 {
-	private static async Task WriteWorkspaceFixturesAsync(IRenderedComponent<Editor> editor)
+	internal static async Task WriteAsync(IRenderedComponent<Editor> editor)
 	{
 		var output = Environment.GetEnvironmentVariable("MEMES_RENDER_FIXTURES");
 		if (string.IsNullOrEmpty(output)) { return; }

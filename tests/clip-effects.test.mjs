@@ -67,11 +67,13 @@ test("JPEG XL batches keep synthetic pixels opaque and fade only source frames",
 	for (let first = 0; first < 9; first += 2) {
 		const bytes = await paddedRgba(
 			request,
-			1,
-			1,
-			5,
-			first,
-			Math.min(2, 9 - first),
+			{
+				width: 1,
+				height: 1,
+				fps: 5,
+				first,
+				count: Math.min(2, 9 - first),
+			},
 			async (start, count) => {
 				calls.push([start, count]);
 				return new Uint8Array(count * 4).fill(255);

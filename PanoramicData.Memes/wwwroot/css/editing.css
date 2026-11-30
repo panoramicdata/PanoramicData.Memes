@@ -193,3 +193,21 @@
 	> .caption-placement:not(:focus-within) {
 	display: none;
 }
+
+
+.clip-effects .filename-version-option {
+	grid-column: 1 / -1;
+	flex-direction: row;
+	align-items: center;
+	justify-content: start;
+	gap: 4px;
+}
+
+.workspace:not(.mode-clip) .filename-version-option {
+	display: none;
+}
+
+.workspace .clip-effects .filename-version-option input {
+	width: auto;
+	height: auto;
+}

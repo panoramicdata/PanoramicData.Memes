@@ -18,7 +18,7 @@ export function effectFilter(request, fps) {
 	const [start, fadeIn, fadeOut, end] = effectCounts(request);
 	const frames = Math.max(
 		1,
-		Math.ceil((request.end - request.start) * fps - 1e-9),
+		Math.ceil((request.end - request.start) * fps - 0.000000001),
 	);
 	const filters = [`trim=end_frame=${frames}`];
 	if (fadeIn) filters.push(`fade=t=in:start_frame=0:nb_frames=${fadeIn}`);
@@ -35,7 +35,10 @@ export function effectFilter(request, fps) {
 export function outputFrameCount(request, fps) {
 	const [start, , , end] = effectCounts(request);
 	return (
-		Math.max(1, Math.ceil((request.end - request.start) * fps - 1e-9)) +
+		Math.max(
+			1,
+			Math.ceil((request.end - request.start) * fps - 0.000000001),
+		) +
 		start +
 		end
 	);

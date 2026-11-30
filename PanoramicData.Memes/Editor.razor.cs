@@ -49,6 +49,7 @@ public partial class Editor
 	private string _activity = string.Empty;
 	private string? _download;
 	private string _downloadSize = string.Empty;
+	private DateTimeOffset? _downloadCreatedAt;
 	private double? _renderPercent;
 	private string _renderStage = string.Empty;
 	private IJSObjectReference? _module;
@@ -374,6 +375,7 @@ public partial class Editor
 			request.Validate();
 			var result = await InvokeExportAsync(request, token).ConfigureAwait(true);
 			_download = result.Url;
+			_downloadCreatedAt = DateTimeOffset.UtcNow;
 			_exportView = "result";
 			_selectedExportVersion = result.VersionId;
 			await LoadExportVersionsAsync().ConfigureAwait(true);

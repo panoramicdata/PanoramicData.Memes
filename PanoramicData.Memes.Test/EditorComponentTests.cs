@@ -160,7 +160,7 @@ public sealed partial class EditorComponentTests
 		editor.Find("input[aria-label='In frame number']").GetAttribute("value").Should().Be("302");
 		editor.Find("input[aria-label='Out frame number inclusive']").GetAttribute("value").Should().Be("302");
 		editor.Find(".frame-fields").TextContent.Should().Contain("00:00:12.040");
-		await WriteWorkspaceFixturesAsync(editor);
+		await EditorWorkspaceFixtures.WriteAsync(editor);
 	}
 
 

@@ -36,6 +36,7 @@ public partial class Editor
 		{
 			_download = await _module!.InvokeAsync<string>("openExportVersion", version.Id).ConfigureAwait(true);
 			_downloadFormat = version.File.Format;
+			_downloadCreatedAt = version.CreatedAt;
 			_downloadSize = FormattableString.Invariant($"{version.File.Size / 1_000_000.0:0.00} MB · {version.File.Width}px · {version.File.FramesPerSecond}fps · {version.CreatedAt.ToLocalTime():g}");
 			_downloadPreviewError = false;
 			_selectedExportVersion = version.Id;

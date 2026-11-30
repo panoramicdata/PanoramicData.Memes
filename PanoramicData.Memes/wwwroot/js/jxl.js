@@ -65,11 +65,7 @@ async function encodeFrames(ffmpeg, request, width, height, fps, report) {
 		const count = Math.min(batchSize, total - first);
 		const bytes = await paddedRgba(
 			request,
-			width,
-			height,
-			fps,
-			first,
-			count,
+			{ width, height, fps, first, count },
 			(sourceFirst, sourceCount) =>
 				extractFrames(
 					ffmpeg,

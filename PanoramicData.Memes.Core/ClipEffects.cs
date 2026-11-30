@@ -13,6 +13,15 @@ public sealed class ClipEffects
 	public int EndBlackFrames { get; set; }
 	/// <summary>Creates independent factory defaults for new projects.</summary>
 	public static ClipEffects CreateDefault() => new() { StartBlackFrames = 2, FadeInFrames = 2, FadeOutFrames = 2, EndBlackFrames = 2 };
+	/// <summary>Copies all frame counts into an existing settings instance.</summary>
+	public void CopyTo(ClipEffects target)
+	{
+		ArgumentNullException.ThrowIfNull(target);
+		target.StartBlackFrames = StartBlackFrames;
+		target.FadeInFrames = FadeInFrames;
+		target.FadeOutFrames = FadeOutFrames;
+		target.EndBlackFrames = EndBlackFrames;
+	}
 	/// <summary>Copies settings without sharing mutable state.</summary>
 	public ClipEffects Clone() => new() { StartBlackFrames = StartBlackFrames, FadeInFrames = FadeInFrames, FadeOutFrames = FadeOutFrames, EndBlackFrames = EndBlackFrames };
 	/// <summary>Rejects negative or excessive counts.</summary>

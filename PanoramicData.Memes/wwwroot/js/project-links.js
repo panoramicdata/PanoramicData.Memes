@@ -13,7 +13,7 @@ function encodeBytes(bytes) {
 }
 
 function decodeBytes(value) {
-	if (!/^[A-Za-z0-9_-]+$/.test(value))
+	if (!/^[\w-]+$/.test(value))
 		throw new Error("Invalid project link encoding.");
 	const binary = atob(value.replaceAll("-", "+").replaceAll("_", "/"));
 	return Uint8Array.from(binary, (character) => character.charCodeAt(0));
@@ -24,15 +24,16 @@ async function readLimited(stream) {
 	const chunks = [];
 	let size = 0;
 	try {
-		while (true) {
-			const { done, value } = await reader.read();
-			if (done) break;
+		let result = await reader.read();
+		while (!result.done) {
+			const value = result.value;
 			size += value.length;
 			if (size > maxJsonBytes)
 				throw new Error(
 					"This project is too large for a share link. Use Export JSON.",
 				);
 			chunks.push(value);
+			result = await reader.read();
 		}
 	} finally {
 		await reader.cancel();
@@ -46,10 +47,9 @@ async function readLimited(stream) {
 	return bytes;
 }
 
-export async function encodeProject(
-	json,
-	compress = typeof CompressionStream !== "undefined",
-) {
+export async function encodeProject(json, compress) {
+	const Compressor = Reflect.get(globalThis, "CompressionStream");
+	compress = compress !== false && typeof Compressor === "function";
 	const bytes = encoder.encode(JSON.stringify(JSON.parse(json)));
 	if (bytes.length > maxJsonBytes)
 		throw new Error(
@@ -57,9 +57,7 @@ export async function encodeProject(
 		);
 	const data = compress
 		? await readLimited(
-				new Blob([bytes])
-					.stream()
-					.pipeThrough(new CompressionStream("gzip")),
+				new Blob([bytes]).stream().pipeThrough(new Compressor("gzip")),
 			)
 		: bytes;
 	const payload = (compress ? "gz1." : "json1.") + encodeBytes(data);
@@ -128,11 +126,11 @@ export function clearProjectLink() {
 	history.replaceState(history.state, "", url.href);
 }
 
-export async function copyProjectLink(value) {
-	try {
-		await navigator.clipboard.writeText(value);
-		return true;
-	} catch {
-		return false;
-	}
+export function copyProjectLink(value) {
+	return Promise.resolve()
+		.then(() => navigator.clipboard.writeText(value))
+		.then(
+			() => true,
+			() => false,
+		);
 }

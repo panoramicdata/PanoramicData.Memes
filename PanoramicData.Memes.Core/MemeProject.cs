@@ -3,6 +3,8 @@ namespace PanoramicData.Memes.Core;
 /// <summary>Portable editing state. Media bytes and credentials are never included.</summary>
 public sealed class MemeProject
 {
+	/// <summary>Gets or sets whether download filenames include the saved export timestamp.</summary>
+	public bool IncludeVersionInFileName { get; set; }
 	/// <summary>Gets or sets black padding and fades in output frames.</summary>
 	public ClipEffects Effects { get; set; } = new();
 	private static readonly HashSet<string> WorkspaceModes = ["source", "output", "clip", "captions", "style", "export", "transcript", "help", "projects"];

@@ -24,7 +24,7 @@ public partial class Editor
 
 	private MemeProject CaptureProject() => new()
 	{
-		Effects = _effects.Clone(), CaptionDurationSeconds = CaptionDurationSeconds, Name = _sessionName, Interpolation = Interpolation, Loop = LoopExport, PreviewLoop = LoopPreview,
+		IncludeVersionInFileName = IncludeVersionInFileName, Effects = _effects.Clone(), CaptionDurationSeconds = CaptionDurationSeconds, Name = _sessionName, Interpolation = Interpolation, Loop = LoopExport, PreviewLoop = LoopPreview,
 		SelectedClipHandle = _selectedClipHandle, WorkspaceMode = _workspaceMode,
 		SourceUrl = _loadedUrl, SourceInput = Url, Video = _video, Start = _range.Start, End = _range.End,
 		Captions = _captions, Defaults = _defaults, Appearance = _appearance, SelectedCaptionIds = [.. _selectedIds], EditingCaptionId = _selected?.Id, ShowGuides = ShowGuides, Width = OutputWidth,
@@ -198,6 +198,7 @@ public partial class Editor
 		_frameMarkerStatus = "Reading source frame times…";
 		_previewFailure = null;
 		_download = null;
+		_downloadCreatedAt = null;
 		_exportVersions = [];
 		_selectedExportVersion = null;
 		_versionPage = 0;
@@ -212,7 +213,8 @@ public partial class Editor
 
 	private void ApplyOutputState(MemeProject project)
 	{
-		_effects = project.Effects.Clone();
+		project.Effects.CopyTo(_effects);
+		IncludeVersionInFileName = project.IncludeVersionInFileName;
 		Interpolation = project.Interpolation;
 		LoopExport = project.Loop;
 		LoopPreview = project.PreviewLoop;
@@ -234,7 +236,7 @@ public partial class Editor
 	private async Task ExportProjectAsync()
 	{
 		await SaveCurrentSessionAsync(true).ConfigureAwait(true);
-		await InvokeBrowserAsync("downloadProject", JsonSerializer.Serialize(CaptureProject(), ProjectJson)).ConfigureAwait(true);
+		await InvokeBrowserAsync("downloadProject", JsonSerializer.Serialize(CaptureProject(), ProjectJson), ExportFileName.CreateJson(SessionDisplayName)).ConfigureAwait(true);
 	}
 
 	/// <summary>Imports portable project JSON as a new session, preserving the previous session.</summary>

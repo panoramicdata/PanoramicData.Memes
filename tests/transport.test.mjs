@@ -158,6 +158,10 @@ test("the real editor transport plays once by default, optionally repeats, and p
 	controls.tick();
 	assert.equal(source.time, 11);
 	assert.equal(source.state, 2);
+	verifyPaddingPlayback({ editor, controls, source, output, calls });
+});
+
+function verifyPaddingPlayback(context) {
 	const oldPerformance = globalThis.performance;
 	let now = 1000;
 	Object.defineProperty(globalThis, "performance", {
@@ -165,48 +169,55 @@ test("the real editor transport plays once by default, optionally repeats, and p
 		value: { now: () => now },
 	});
 	try {
-		editor.setClipEffects(
-			{
-				startBlackFrames: 2,
-				fadeInFrames: 2,
-				fadeOutFrames: 2,
-				endBlackFrames: 2,
-			},
-			5,
-		);
-		editor.preview(10, 12, false);
-		controls.tick();
-		assert.equal(source.state, 2);
-		assert.equal(output.style.visibility, "hidden");
-		assert.ok(
-			calls.some(
-				(call) =>
-					call[0] === "ClipPaddingChanged" &&
-					call[1] === -0.4 &&
-					call[2] === true,
-			),
-		);
-		now += 401;
-		controls.tick();
-		assert.equal(source.state, 1);
-		assert.equal(source.time, 10);
-		source.time = 12.2;
-		controls.tick();
-		controls.tick();
-		assert.equal(output.style.visibility, "hidden");
-		now += 401;
-		controls.tick();
-		assert.equal(source.state, 2);
-		editor.playPreview(10, 12);
-		controls.tick();
-		assert.equal(source.time, 10);
-		assert.equal(source.state, 2);
-		editor.playSource();
-		assert.equal(source.state, 1);
+		verifyPaddingSequence(context, () => {
+			now += 401;
+		});
 	} finally {
 		Object.defineProperty(globalThis, "performance", {
 			configurable: true,
 			value: oldPerformance,
 		});
 	}
-});
+}
+
+function verifyPaddingSequence(context, advance) {
+	const { editor, controls, source, output, calls } = context;
+	editor.setClipEffects(
+		{
+			startBlackFrames: 2,
+			fadeInFrames: 2,
+			fadeOutFrames: 2,
+			endBlackFrames: 2,
+		},
+		5,
+	);
+	editor.preview(10, 12, false);
+	controls.tick();
+	assert.equal(source.state, 2);
+	assert.equal(output.style.visibility, "hidden");
+	assert.ok(
+		calls.some(
+			(call) =>
+				call[0] === "ClipPaddingChanged" &&
+				call[1] === -0.4 &&
+				call[2] === true,
+		),
+	);
+	advance();
+	controls.tick();
+	assert.equal(source.state, 1);
+	assert.equal(source.time, 10);
+	source.time = 12.2;
+	controls.tick();
+	controls.tick();
+	assert.equal(output.style.visibility, "hidden");
+	advance();
+	controls.tick();
+	assert.equal(source.state, 2);
+	editor.playPreview(10, 12);
+	controls.tick();
+	assert.equal(source.time, 10);
+	assert.equal(source.state, 2);
+	editor.playSource();
+	assert.equal(source.state, 1);
+}
