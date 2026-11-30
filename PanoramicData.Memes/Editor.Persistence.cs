@@ -55,7 +55,7 @@ public partial class Editor
 	{
 		if (!CanSaveSession || (!force && !HasSessionContent))
 		{
-			return Task.CompletedTask;
+			return CanSaveSession ? QueueCurrentProjectLinkAsync() : Task.CompletedTask;
 		}
 		var json = JsonSerializer.Serialize(CaptureProject(), ProjectJson);
 		if (!force && json == _lastAttemptJson)
@@ -65,7 +65,7 @@ public partial class Editor
 		_lastAttemptJson = json;
 		var previous = _saveQueue.IsCompletedSuccessfully ? Task.CompletedTask : _saveQueue;
 		_saveQueue = StoreSessionAfterAsync(previous, _sessionId, SessionDisplayName, json);
-		return _saveQueue;
+		return Task.WhenAll(_saveQueue, QueueProjectLinkAsync(_sessionId, json));
 	}
 
 	private async Task StoreSessionAfterAsync(Task previous, Guid id, string name, string json)

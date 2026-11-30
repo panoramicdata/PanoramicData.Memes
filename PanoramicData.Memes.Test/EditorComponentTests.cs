@@ -94,7 +94,7 @@ public sealed partial class EditorComponentTests
 		editor.Find("input[aria-label='Caption In frame number']").Change("2");
 		editor.Find("input[aria-label='Caption Out frame number inclusive']").Change("2");
 		editor.Find("#caption-range").ClassList.Should().Contain("selected-out");
-		editor.Find(".caption-timeline .frame-fields").TextContent.Should().Contain("00:00:01.040");
+		editor.Find(".output-half .frame-fields").TextContent.Should().Contain("00:00:01.040");
 		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(10));
 		await editor.InvokeAsync(() => editor.Instance.SelectCaptionHandle("in"));
 		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(10));
@@ -455,7 +455,7 @@ public sealed partial class EditorComponentTests
 		return editor;
 	}
 
-	private sealed record SourceFixture(string? Transcript = null, double Duration = 101, MemeSessionSummary[]? Sessions = null, ExportVersion[]? Versions = null, SourceFrame? CurrentFrame = null, string? ProjectDefaults = null, string? SharedProject = null);
+	private sealed record SourceFixture(string? Transcript = null, double Duration = 101, MemeSessionSummary[]? Sessions = null, ExportVersion[]? Versions = null, SourceFrame? CurrentFrame = null, string? ProjectDefaults = null, string? SharedProject = null, SavedMemeSession? LinkedSession = null);
 
 	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null, Action? onPlayerLoad = null, SourceFixture? fixture = null)
 	{
@@ -469,6 +469,7 @@ public sealed partial class EditorComponentTests
 		module.Setup<string?>("getCaptionDefaults", _ => true).SetResult(savedDefaults);
 		module.Setup<string?>("getProjectDefaults", _ => true).SetResult(fixture.ProjectDefaults);
 		module.Setup<string?>("readSharedProject", _ => true).SetResult(fixture.SharedProject);
+		module.Setup<SavedMemeSession?>("readLinkedSession", _ => true).SetResult(fixture.LinkedSession);
 		module.Setup<string>("createProjectLink", _ => true).SetResult("https://memes.panoramicdata.com/?project=gz1.example");
 		module.Setup<bool>("copyProjectLink", _ => true).SetResult(true);
 		module.Setup<SavedMemeSession?>("getActiveSession", _ => true).SetResult(savedSession);

@@ -1,3 +1,4 @@
+import { seekTimelineTrack } from "./timeline-seek.js";
 import { followCaptionLists } from "./caption-follow.js";
 import { playbackShortcut } from "./playback-keys.js";
 import {
@@ -27,6 +28,8 @@ export function initialiseRanges(dotnet, fail) {
 		const handle = event.target.closest?.(
 			"#clip-range .handle, #caption-range .handle",
 		);
+		if (event.type === "pointerdown" && seekTimelineTrack(event, reference))
+			return;
 		if (handle) {
 			handle.focus({ preventScroll: true });
 			reference.invokeMethodAsync(

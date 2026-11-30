@@ -29,8 +29,8 @@ public sealed partial class EditorComponentTests
 		((double)context.JSInterop.Invocations["seek"].Last().Arguments[0]!).Should().BeApproximately(80, 1e-8);
 		editor.Find("input[aria-label='In frame number']").GetAttribute("value").Should().Be("1751");
 		editor.Find("input[aria-label='Out frame number inclusive']").GetAttribute("value").Should().Be("2000");
-		editor.Find("select[aria-label='source playback mode']").Change("clip");
-		editor.Find(".source-start").Click();
+		editor.FindAll(".video-transport select").Should().BeEmpty();
+		editor.Find(".output-start").Click();
 		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(70.0);
 		await editor.InvokeAsync(() => editor.Instance.TogglePlayback("output"));
 		context.JSInterop.Invocations["playPreview"].Should().ContainSingle();

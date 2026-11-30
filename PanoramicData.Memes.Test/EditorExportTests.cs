@@ -21,8 +21,8 @@ public sealed partial class EditorComponentTests
 		editor.Find("input[aria-label='Clip start seconds']").Change("10");
 		editor.Find(".source-start").Click();
 		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(0.0);
-		editor.Find("select[aria-label='source playback mode']").Change("clip");
-		editor.Find(".source-start").Click();
+		editor.FindAll(".video-transport select").Should().BeEmpty();
+		editor.Find(".output-start").Click();
 		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(10.0);
 		editor.Find(".output-play").Click();
 		context.JSInterop.Invocations["playPreview"].Last().Arguments[2].Should().Be(false);

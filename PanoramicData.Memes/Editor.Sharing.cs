@@ -14,10 +14,7 @@ public partial class Editor
 	{
 		try
 		{
-			var project = CaptureProject();
-			project.Validate();
 			await SaveCurrentSessionAsync().ConfigureAwait(true);
-			_shareLink = await _module!.InvokeAsync<string>("createProjectLink", JsonSerializer.Serialize(project, ProjectJson)).ConfigureAwait(true);
 			_showShare = true;
 			_showProjectDefaults = false;
 			_workspaceMode = "projects";
@@ -32,15 +29,20 @@ public partial class Editor
 	private async Task CopyShareLinkAsync()
 	{
 		try {
+			var project = CaptureProject();
+			project.Validate();
+			_shareLink = await _module!.InvokeAsync<string>("createProjectLink", JsonSerializer.Serialize(project, ProjectJson)).ConfigureAwait(true);
 			var copied = await _module!.InvokeAsync<bool>("copyProjectLink", _shareLink).ConfigureAwait(true);
 			_shareStatus = copied ? "Link copied. Anyone with the link can edit their own copy." : "Select and copy the link below.";
-		} catch (JSException) { _shareStatus = "Select and copy the link below."; }
+		} catch (Exception exception) when (exception is JSException or ArgumentException) { _shareLink = null; _shareStatus = DisplayMessage(exception.Message); await BrowserError(_shareStatus).ConfigureAwait(true); }
 	}
 
 	private async Task ImportSharedProjectAsync()
 	{
 		try
 		{
+			var linked = await _module!.InvokeAsync<SavedMemeSession?>("readLinkedSession").ConfigureAwait(true);
+			if (linked is not null) { await RestoreSessionAsync(linked.Id, linked.Json).ConfigureAwait(true); return; }
 			var json = await _module!.InvokeAsync<string?>("readSharedProject").ConfigureAwait(true);
 			if (json is null) { return; }
 			var project = JsonSerializer.Deserialize<MemeProject>(json, ProjectJson)
@@ -51,7 +53,6 @@ public partial class Editor
 			_workspaceMode = "source";
 			_message = _awaitingLocalFile ? "Shared project opened as your own copy. Select the original video file to continue." : "Shared project opened as your own editable copy.";
 			await SaveCurrentSessionAsync(true).ConfigureAwait(true);
-			await _module!.InvokeVoidAsync("clearProjectLink").ConfigureAwait(true);
 		}
 		catch (Exception exception) when (exception is JSException or JsonException or ArgumentException)
 		{

@@ -19,3 +19,11 @@ export function installFilePicker(reference, openLocalFile) {
 	document.addEventListener("change", fileChangeHandler);
 	return fileChangeHandler;
 }
+
+export function validLocalVideo(video) {
+	return (
+		Number.isFinite(video.duration) &&
+		video.duration > 0 &&
+		video.videoWidth > 0
+	);
+}

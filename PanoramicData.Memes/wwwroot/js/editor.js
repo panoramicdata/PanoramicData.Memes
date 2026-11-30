@@ -1,5 +1,7 @@
+import { disposeProjectLinkSync } from "./live-project-link.js";
+export { scheduleProjectLink, readLinkedSession } from "./live-project-link.js";
 import { initialiseRanges, disposeRanges } from "./editor-ranges.js";
-import { installFilePicker } from "./editor-file-picker.js";
+import { installFilePicker, validLocalVideo } from "./editor-file-picker.js";
 import {
 	clearPadding,
 	paddingActive,
@@ -27,7 +29,7 @@ import {
 	fitPreviews,
 } from "./workspace.js";
 import { syncPreview, finalClipFrame, completionPosition } from "./preview.js";
-import { frameAt } from "./frames.js";
+import { frameAt, frameSeekTime } from "./frames.js";
 import { createYouTubePlayer, youtubePosition } from "./youtube.js";
 export { checkCompanion, getVideoInfo, getCaptions } from "./companion.js";
 export {
@@ -123,14 +125,6 @@ async function openLocalFile(event) {
 	await reference.invokeMethodAsync("OutputPreviewReady");
 	readSourceFrames({ id }, generation);
 	timer = setInterval(tick, 100);
-}
-
-function validLocalVideo(video) {
-	return (
-		Number.isFinite(video.duration) &&
-		video.duration > 0 &&
-		video.videoWidth > 0
-	);
 }
 
 export async function load(video, dotnet, start, end) {
@@ -325,7 +319,14 @@ function tick() {
 		looping && position.time >= rangeEnd ? endPreview() : position.time;
 	const playing = !completionSeek && sourcePlaying();
 	if (outputVideo)
-		syncPreview(outputVideo, time, rangeStart, rangeEnd, playing);
+		syncPreview(
+			outputVideo,
+			time,
+			rangeStart,
+			rangeEnd,
+			playing,
+			sourceFrames,
+		);
 	reference
 		?.invokeMethodAsync("PlaybackStateChanged", time, playing)
 		.catch(() => clearInterval(timer));
@@ -381,11 +382,11 @@ export function seek(seconds) {
 	cuedStart = seconds;
 	if (localVideo) {
 		localVideo.pause();
-		localVideo.currentTime = seconds;
+		localVideo.currentTime = frameSeekTime(sourceFrames, seconds);
 		return;
 	}
 	player?.pauseVideo?.();
-	player?.seekTo?.(seconds, true);
+	player?.seekTo?.(frameSeekTime(sourceFrames, seconds), true);
 }
 
 export function preview(start, end, repeat = false) {
@@ -405,10 +406,10 @@ export function preview(start, end, repeat = false) {
 	rangeEnd = end;
 	looping = true;
 	if (localVideo) {
-		localVideo.currentTime = start;
+		localVideo.currentTime = frameSeekTime(sourceFrames, start);
 		return localVideo.play();
 	}
-	player?.seekTo?.(start, true);
+	player?.seekTo?.(frameSeekTime(sourceFrames, start), true);
 	player?.playVideo?.();
 }
 
@@ -425,6 +426,7 @@ export function cancel() {
 }
 
 export function dispose() {
+	disposeProjectLinkSync();
 	disposeRanges();
 	releasePresetSamples();
 	disposeWorkspace();

@@ -25,7 +25,8 @@ public sealed partial class EditorComponentTests
 			SavedProject(context).Effects.StartBlackFrames.Should().Be(4);
 		});
 		context.JSInterop.Invocations["saveProjectDefaults"].Should().BeEmpty();
-		context.JSInterop.Invocations["clearProjectLink"].Should().ContainSingle();
+		context.JSInterop.Invocations["clearProjectLink"].Should().BeEmpty();
+		context.JSInterop.Invocations["scheduleProjectLink"].Should().NotBeEmpty();
 	}
 	[Fact]
 	public void SharingIncludesTheCurrentProjectWithoutMediaAndCopiesTheResultingLink()

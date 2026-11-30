@@ -39,3 +39,18 @@ test("frame discovery sorts reordered packets and handles missing duration metad
 	assert.throws(() => frameAt([], 0));
 	assert.throws(() => parseFrameProbe({ packets: [] }));
 });
+
+test("frame seeks remain inside the selected frame after native microsecond truncation", async () => {
+	const { frameSeekTime, frameAt } =
+		await import("../PanoramicData.Memes/wwwroot/js/frames.js");
+	const frames = Array.from({ length: 15 }, (_, index) => ({
+		start: index / 15,
+		end: (index + 1) / 15,
+	}));
+	for (const frame of frames) {
+		const target = frameSeekTime(frames, frame.start);
+		const nativeTime = Math.floor(target * 1000000) / 1000000;
+		assert.equal(frameAt(frames, nativeTime), frame);
+		assert.ok(target < frame.end);
+	}
+});

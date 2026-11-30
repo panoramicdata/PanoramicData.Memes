@@ -52,6 +52,7 @@ public partial class Editor
 	private DateTimeOffset? _downloadCreatedAt;
 	private double? _renderPercent;
 	private string _renderStage = string.Empty;
+	private bool _linkSyncReady;
 	private IJSObjectReference? _module;
 	private DotNetObjectReference<Editor>? _reference;
 	private CancellationTokenSource? _cancellation;
@@ -76,6 +77,8 @@ public partial class Editor
 				await CheckCompanionAsync().ConfigureAwait(true);
 				await InitialiseSessionsAsync().ConfigureAwait(true);
 				await ImportSharedProjectAsync().ConfigureAwait(true);
+				_linkSyncReady = true;
+				await QueueCurrentProjectLinkAsync().ConfigureAwait(true);
 				StateHasChanged();
 			}
 			catch (JSException exception)

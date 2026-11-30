@@ -1,3 +1,4 @@
+import { frameSeekTime } from "./frames.js";
 export function previewPosition(seconds, start, end) {
 	const position = {
 		visible: Number.isFinite(seconds) && seconds >= start && seconds < end,
@@ -6,7 +7,7 @@ export function previewPosition(seconds, start, end) {
 	return position;
 }
 
-export function syncPreview(video, seconds, start, end, playing) {
+export function syncPreview(video, seconds, start, end, playing, frames) {
 	const state = previewPosition(seconds, start, end);
 	video.style.visibility = state.visible ? "visible" : "hidden";
 	if (!state.visible) {
@@ -14,14 +15,16 @@ export function syncPreview(video, seconds, start, end, playing) {
 		return state;
 	}
 	if (!playing) video.pause();
-	if (Number.isFinite(video.duration)) alignOutput(video, seconds, playing);
+	if (Number.isFinite(video.duration))
+		alignOutput(video, seconds, playing, frames);
 	return state;
 }
 
-function alignOutput(video, seconds, playing) {
+function alignOutput(video, seconds, playing, frames) {
+	const target = playing ? seconds : frameSeekTime(frames, seconds);
 	const tolerance = playing ? 0.12 : 1 / 1000000;
-	if (Math.abs(video.currentTime - seconds) > tolerance)
-		video.currentTime = seconds;
+	if (Math.abs(video.currentTime - target) > tolerance)
+		video.currentTime = target;
 	if (playing && video.paused) video.play().catch(() => video.pause());
 }
 

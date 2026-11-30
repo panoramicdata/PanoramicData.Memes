@@ -65,3 +65,13 @@ export function frameAt(frames, seconds) {
 	}
 	return frames[low];
 }
+
+export function frameSeekTime(frames, seconds) {
+	if (!frames?.length) return seconds;
+	const frame = frameAt(frames, seconds);
+	if (Math.abs(seconds - frame.start) > 1 / 1000000) return seconds;
+	// Native media seeks can truncate a fractional microsecond into the previous frame.
+	if (Math.floor(frame.start * 1000000) / 1000000 >= frame.start)
+		return seconds;
+	return frame.start + Math.min(1 / 1000000, (frame.end - frame.start) / 4);
+}
