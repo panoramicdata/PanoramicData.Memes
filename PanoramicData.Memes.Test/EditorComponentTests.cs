@@ -74,7 +74,7 @@ public sealed partial class EditorComponentTests
 	}
 
 	[Fact]
-	public async Task CaptionBoundariesAndOutputScrubbingUseClipRelativeVariableDurationFrames()
+	public async Task CaptionBoundariesUseSourceFramesWhileOutputScrubbingUsesClipFrames()
 	{
 		using var context = Context(false, fixture: new SourceFixture(CurrentFrame: new SourceFrame(1.12, 1.3)));
 		var editor = Load(context);
@@ -91,22 +91,22 @@ public sealed partial class EditorComponentTests
 			editor.Find(".output-timeline").TextContent.Should().Contain("00:00:00.200").And.Contain("frame 5 / 7");
 		});
 		editor.Find(".caption-actions button").Click();
-		editor.Find("input[aria-label='Caption In frame number']").Change("2");
-		editor.Find("input[aria-label='Caption Out frame number inclusive']").Change("2");
+		editor.Find("input[aria-label='Caption In frame number']").Change("4");
+		editor.Find("input[aria-label='Caption Out frame number inclusive']").Change("4");
 		editor.Find("#caption-range").ClassList.Should().Contain("selected-out");
 		editor.Find(".output-half .frame-fields").TextContent.Should().Contain("00:00:01.040");
 		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(10));
 		await editor.InvokeAsync(() => editor.Instance.SelectCaptionHandle("in"));
 		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(10));
 		editor.Find("#caption-range").ClassList.Should().Contain("selected-in");
-		editor.Find("input[aria-label='Caption In frame number']").GetAttribute("value").Should().Be("3");
-		editor.Find("input[aria-label='Caption Out frame number inclusive']").GetAttribute("value").Should().Be("3");
+		editor.Find("input[aria-label='Caption In frame number']").GetAttribute("value").Should().Be("6");
+		editor.Find("input[aria-label='Caption Out frame number inclusive']").GetAttribute("value").Should().Be("6");
 		editor.WaitForAssertion(() => {
 			var project = JsonSerializer.Deserialize<MemeProject>((string)context.JSInterop.Invocations["saveSession"].Last().Arguments[2]!, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
 			project.Start.Should().Be(1);
 			project.End.Should().Be(1.3);
-			project.Captions.Single().Start.Should().BeApproximately(0.12, 1e-9);
-			project.Captions.Single().End.Should().BeApproximately(0.3, 1e-9);
+			project.Captions.Single().Start.Should().BeApproximately(0.3, 1e-9);
+			project.Captions.Single().End.Should().BeApproximately(0.4, 1e-9);
 		});
 		await editor.InvokeAsync(() => editor.Instance.SelectCaptionHandle("out"));
 		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(-10));
@@ -114,10 +114,10 @@ public sealed partial class EditorComponentTests
 		editor.Find("input[aria-label='Caption Out frame number inclusive']").GetAttribute("value").Should().Be("1");
 		await editor.InvokeAsync(() => editor.Instance.MarkCaptionOut());
 		editor.Find("#caption-range").ClassList.Should().Contain("selected-out");
-		editor.Find("input[aria-label='Caption Out frame number inclusive']").GetAttribute("value").Should().Be("3");
+		editor.Find("input[aria-label='Caption Out frame number inclusive']").GetAttribute("value").Should().Be("5");
 		await editor.InvokeAsync(() => editor.Instance.MarkCaptionIn());
 		editor.Find("#caption-range").ClassList.Should().Contain("selected-in");
-		editor.Find("input[aria-label='Caption In frame number']").GetAttribute("value").Should().Be("3");
+		editor.Find("input[aria-label='Caption In frame number']").GetAttribute("value").Should().Be("5");
 	}
 
 	[Fact]
@@ -455,7 +455,7 @@ public sealed partial class EditorComponentTests
 		return editor;
 	}
 
-	private sealed record SourceFixture(string? Transcript = null, double Duration = 101, MemeSessionSummary[]? Sessions = null, ExportVersion[]? Versions = null, SourceFrame? CurrentFrame = null, string? ProjectDefaults = null, string? SharedProject = null, SavedMemeSession? LinkedSession = null);
+	private sealed record SourceFixture(string? Transcript = null, double Duration = 101, MemeSessionSummary[]? Sessions = null, ExportVersion[]? Versions = null, SourceFrame? CurrentFrame = null, string? ProjectDefaults = null, string? SharedProject = null, SavedMemeSession? LinkedSession = null, bool CaptionToggleSupported = true);
 
 	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null, Action? onPlayerLoad = null, SourceFixture? fixture = null)
 	{
@@ -466,6 +466,7 @@ public sealed partial class EditorComponentTests
 		module.Mode = JSRuntimeMode.Loose;
 		module.SetupVoid("load", _ => { onPlayerLoad?.Invoke(); return true; }).SetVoidResult();
 		module.Setup<bool>("checkCompanion", _ => true).SetResult(installed);
+		module.Setup<bool>("setSourceCaptions", _ => true).SetResult(fixture.CaptionToggleSupported);
 		module.Setup<string?>("getCaptionDefaults", _ => true).SetResult(savedDefaults);
 		module.Setup<string?>("getProjectDefaults", _ => true).SetResult(fixture.ProjectDefaults);
 		module.Setup<string?>("readSharedProject", _ => true).SetResult(fixture.SharedProject);

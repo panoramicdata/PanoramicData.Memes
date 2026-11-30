@@ -135,6 +135,6 @@ public partial class Editor
 			_selected = caption;
 		}
 		_workspaceMode = "captions";
-		if (_selected is not null) { await SelectAsync(_selected).ConfigureAwait(true); }
+		if (_selected is not null) { SelectCaption(_selected); }
 	}
 }

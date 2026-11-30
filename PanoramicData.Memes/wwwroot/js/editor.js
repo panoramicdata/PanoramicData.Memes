@@ -1,3 +1,4 @@
+import { setYouTubeCaptions } from "./youtube-captions.js";
 import { disposeProjectLinkSync } from "./live-project-link.js";
 export { scheduleProjectLink, readLinkedSession } from "./live-project-link.js";
 import { initialiseRanges, disposeRanges } from "./editor-ranges.js";
@@ -128,7 +129,7 @@ async function openLocalFile(event) {
 	timer = setInterval(tick, 100);
 }
 
-export async function load(video, dotnet, start, end) {
+export async function load(video, dotnet, start, end, captions = false) {
 	const generation = ++sourceGeneration;
 	sourceFrames = undefined;
 	cancelEncoding();
@@ -155,6 +156,7 @@ export async function load(video, dotnet, start, end) {
 		video,
 		start,
 		callbacks,
+		captions,
 	);
 	if (generation !== sourceGeneration) {
 		current?.destroy();
@@ -518,4 +520,8 @@ function completePadding() {
 		pausePadding();
 		looping = false;
 	}
+}
+
+export function setSourceCaptions(enabled) {
+	return setYouTubeCaptions(player, enabled);
 }

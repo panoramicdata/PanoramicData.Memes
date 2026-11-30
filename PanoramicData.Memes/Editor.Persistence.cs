@@ -24,7 +24,7 @@ public partial class Editor
 
 	private MemeProject CaptureProject() => new()
 	{
-		IncludeAudio = IncludeAudio, IncludeVersionInFileName = IncludeVersionInFileName, Effects = _effects.Clone(), CaptionDurationSeconds = CaptionDurationSeconds, Name = _sessionName, Interpolation = Interpolation, Loop = LoopExport, PreviewLoop = LoopPreview,
+		ShowSourceCaptions = ShowSourceCaptions, IncludeAudio = IncludeAudio, IncludeVersionInFileName = IncludeVersionInFileName, Effects = _effects.Clone(), CaptionDurationSeconds = CaptionDurationSeconds, Name = _sessionName, Interpolation = Interpolation, Loop = LoopExport, PreviewLoop = LoopPreview,
 		SelectedClipHandle = _selectedClipHandle, WorkspaceMode = _workspaceMode,
 		SourceUrl = _loadedUrl, SourceInput = Url, Video = _video, Start = _range.Start, End = _range.End,
 		Captions = _captions, Defaults = _defaults, Appearance = _appearance, SelectedCaptionIds = [.. _selectedIds], EditingCaptionId = _selected?.Id, ShowGuides = ShowGuides, Width = OutputWidth,
@@ -176,6 +176,7 @@ public partial class Editor
 		Url = string.IsNullOrEmpty(project.SourceInput) ? project.SourceUrl : project.SourceInput;
 		_range = new NumericRange(project.Start, project.End);
 		_previousStart = project.Start;
+		_captionOrigin = project.Start;
 		ResetSourceCaptions();
 		_captions.Clear();
 		_captions.AddRange(project.Captions);
@@ -214,6 +215,7 @@ public partial class Editor
 	private void ApplyOutputState(MemeProject project)
 	{
 		_sourceDefaultFps = null;
+		ShowSourceCaptions = project.ShowSourceCaptions;
 		IncludeAudio = project.IncludeAudio;
 		project.Effects.CopyTo(_effects);
 		ApplyDownloadNaming(project.IncludeVersionInFileName);

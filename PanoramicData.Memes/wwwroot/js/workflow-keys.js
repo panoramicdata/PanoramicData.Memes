@@ -20,15 +20,18 @@ export function workflowShortcut(event, reference) {
 	return true;
 }
 export function captionActionShortcut(event) {
-	if (event.altKey || event.shiftKey) return false;
+	if (event.altKey) return false;
 	const selectors = {
+		"Shift+c": "#source-captions-toggle",
 		r: "#preview-loop",
 		n: ".caption-actions button",
 		d: ".caption-table tr.active .clone-caption",
 		Delete: ".caption-table tr.active [aria-label='Remove caption']",
 		f: "#source-caption-search",
 	};
-	const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+	const key =
+		(event.shiftKey ? "Shift+" : "") +
+		(event.key.length === 1 ? event.key.toLowerCase() : event.key);
 	const target = document.querySelector(selectors[key] ?? ":not(*)");
 	if (!target || target.disabled) return false;
 	event.preventDefault();

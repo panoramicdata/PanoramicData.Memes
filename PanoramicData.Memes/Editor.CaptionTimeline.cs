@@ -8,6 +8,9 @@ namespace PanoramicData.Memes;
 
 public partial class Editor
 {
+	private double _captionOrigin;
+	private int CaptionFrameCount => _timeline?.Count ?? 1;
+	private int CaptionPlayheadFrame => _timeline?.Find(_sourceTime + 1e-7) ?? 1;
 	private string _selectedCaptionHandle = "in";
 	private int ClipFrameCount => _timeline is null ? 0 : OutFrame - InFrame + 1;
 	private int OutputFrame => _timeline is null || !_inClip ? 0 : Math.Clamp(_timeline.Find(_sourceTime + 1e-7) - InFrame + 1, 1, ClipFrameCount);
@@ -16,13 +19,24 @@ public partial class Editor
 	private int CaptionInFrame => CaptionFrame(_selected?.Start ?? 0, false);
 	private int CaptionOutFrame => CaptionFrame(_selected?.End ?? Duration, true);
 	private NumericRange CaptionFrames => new(CaptionInFrame, CaptionOutFrame);
-	private double CaptionFrameTime(int frame) => _timeline is null ? 0 : _timeline[InFrame + frame - 1].Start;
+	private double CaptionFrameTime(int frame) => _timeline is null ? 0 : _timeline[frame].Start;
 
 	private int CaptionFrame(double seconds, bool end)
 	{
 		if (_timeline is null) { return 1; }
 		var source = _range.Start + seconds;
-		return Math.Clamp(_timeline.Find(end ? Math.BitDecrement(source) : source + 1e-7) - InFrame + 1, 1, ClipFrameCount);
+		return Math.Clamp(_timeline.Find(end ? Math.BitDecrement(source) : source + 1e-7), 1, CaptionFrameCount);
+	}
+
+	private void PreserveCaptionVideoTimes()
+	{
+		var delta = _captionOrigin - _range.Start;
+		foreach (var caption in _captions)
+		{
+			caption.Start += delta;
+			caption.End += delta;
+		}
+		_captionOrigin = _range.Start;
 	}
 
 	private async Task ScrubOutputAsync(ChangeEventArgs args)
@@ -69,11 +83,11 @@ public partial class Editor
 		if (_selected is null || _timeline is null || _busy) { return; }
 		(first, last) = ClampCaptionFrames(first, last, moveIn);
 		_selectedCaptionHandle = moveIn ? "in" : "out";
-		_selected.Start = _timeline[InFrame + first - 1].Start - _range.Start;
-		_selected.End = _timeline[InFrame + last - 1].End - _range.Start;
+		_selected.Start = _timeline[first].Start - _range.Start;
+		_selected.End = _timeline[last].End - _range.Start;
 		if (seek)
 		{
-			var source = _timeline[InFrame + (moveIn ? first : last) - 1].Start;
+			var source = _timeline[moveIn ? first : last].Start;
 			await InvokeBrowserAsync("seek", source).ConfigureAwait(true);
 			await PlaybackChanged(source).ConfigureAwait(true);
 		}
@@ -81,8 +95,8 @@ public partial class Editor
 
 	private (int First, int Last) ClampCaptionFrames(int first, int last, bool moveIn)
 	{
-		first = Math.Clamp(first, 1, ClipFrameCount);
-		last = Math.Clamp(last, 1, ClipFrameCount);
+		first = Math.Clamp(first, 1, CaptionFrameCount);
+		last = Math.Clamp(last, 1, CaptionFrameCount);
 		if (first > last)
 		{
 			if (moveIn) { last = first; }
@@ -112,7 +126,7 @@ public partial class Editor
 		try
 		{
 			var current = await _module.InvokeAsync<SourceFrame>("currentFrame").ConfigureAwait(true);
-			var frame = Math.Clamp(_timeline.Find(current.Start + 1e-7) - InFrame + 1, 1, ClipFrameCount);
+			var frame = Math.Clamp(_timeline.Find(current.Start + 1e-7), 1, CaptionFrameCount);
 			await ApplyCaptionFramesAsync(moveIn ? frame : CaptionInFrame, moveIn ? CaptionOutFrame : frame, moveIn, false).ConfigureAwait(true);
 			await InvokeAsync(StateHasChanged);
 		}

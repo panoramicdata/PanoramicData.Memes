@@ -1,3 +1,4 @@
+import { setYouTubeCaptions, syncYouTubeCaptions } from "./youtube-captions.js";
 let apiReady;
 
 function youtubeApi() {
@@ -33,7 +34,13 @@ function loadApi() {
 	});
 }
 
-export async function createYouTubePlayer(host, video, start, callbacks) {
+export async function createYouTubePlayer(
+	host,
+	video,
+	start,
+	callbacks,
+	captions = false,
+) {
 	const iframe = createFrame(video.id, start);
 	host.replaceChildren(iframe);
 	await youtubeApi();
@@ -41,12 +48,14 @@ export async function createYouTubePlayer(host, video, start, callbacks) {
 	return new window.YT.Player(iframe, {
 		events: {
 			onReady: (event) => {
+				setYouTubeCaptions(event.target, captions);
 				event.target.cueVideoById({
 					videoId: video.id,
 					startSeconds: start,
 				});
 				callbacks.ready();
 			},
+			onApiChange: (event) => syncYouTubeCaptions(event.target, captions),
 			onStateChange: (event) => callbacks.state(event.data),
 			onError: (event) => callbacks.error(playerError(event.data)),
 		},

@@ -21,7 +21,7 @@ public sealed partial class EditorComponentTests
 		await editor.InvokeAsync(() => editor.Instance.SeekTimeline("video", 1000));
 		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(39.96);
 		editor.Find(".output-stage").ClassList.Should().Contain("outside-clip");
-		await editor.InvokeAsync(() => editor.Instance.SeekTimeline("caption", 15));
+		await editor.InvokeAsync(() => editor.Instance.SeekTimeline("caption", 1765));
 		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(70.56);
 		var project = SavedProject(context);
 		project.Start.Should().Be(70);

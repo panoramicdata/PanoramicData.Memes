@@ -5,6 +5,8 @@ public sealed class MemeProject
 {
 	/// <summary>Gets or sets whether download filenames include the saved export timestamp.</summary>
 	public bool IncludeVersionInFileName { get; set; }
+	/// <summary>Gets or sets whether native captions are visible on the YouTube source player.</summary>
+	public bool ShowSourceCaptions { get; set; }
 	/// <summary>Gets or sets whether MP4 exports retain available source audio.</summary>
 	public bool IncludeAudio { get; set; }
 	/// <summary>Gets or sets black padding and fades in output frames.</summary>

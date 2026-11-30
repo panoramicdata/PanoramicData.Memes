@@ -141,6 +141,7 @@ public partial class Editor
 			_loadedUrl = canonical;
 			_range = new NumericRange(0, Math.Min(5, video.Duration));
 			_previousStart = 0;
+			_captionOrigin = 0;
 			ResetSourceCaptions();
 		_captions.Clear();
 			_selectedIds.Clear();
@@ -172,7 +173,7 @@ public partial class Editor
 			_defaults.CopyTo(_selected);
 			_captions.Add(_selected);
 			_workspaceMode = "captions";
-			await SelectAsync(_selected).ConfigureAwait(true);
+			SelectCaption(_selected);
 		}
 		catch (Exception exception) when (exception is JSException or ArgumentException) { await BrowserError(exception.Message).ConfigureAwait(true); }
 	}
@@ -216,6 +217,7 @@ public partial class Editor
 		_loadedUrl = string.Empty;
 		_range = new NumericRange(0, Math.Min(5, video.Duration));
 		_previousStart = 0;
+		_captionOrigin = 0;
 		ResetSourceCaptions();
 			_captions.Clear();
 		_selectedIds.Clear();
@@ -236,23 +238,13 @@ public partial class Editor
 		return InvokeAsync(StateHasChanged);
 	}
 
-	private async Task SelectAsync(Caption caption)
+	private void SelectCaption(Caption caption)
 	{
-		if (_busy)
-		{
-			return;
-		}
+		if (_busy) { return; }
 		_selected = caption;
 		_selectedIds.Clear();
 		_selectedIds.Add(caption.Id);
 		caption.CopyTo(_appearance);
-		_playhead = caption.Start;
-		_sourceTime = _range.Start + caption.Start;
-		_inClip = true;
-		if (_module is not null)
-		{
-			await InvokeBrowserAsync("seek", _range.Start + caption.Start).ConfigureAwait(true);
-		}
 	}
 
 	private void RemoveCaption(Caption caption)
@@ -299,8 +291,8 @@ public partial class Editor
 	{
 		if (_selected is not null && !_busy)
 		{
-			_selected.Start = value.Start;
-			_selected.End = value.End;
+			_selected.Start = value.Start - _range.Start;
+			_selected.End = value.End - _range.Start;
 		}
 	}
 
@@ -365,7 +357,7 @@ public partial class Editor
 			_download = null;
 			_renderPercent = null;
 			_renderStage = "Preparing export";
-			var request = new MemeRequest { IncludeAudio = IncludeAudio, Effects = _effects.Clone(), VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Interpolation = Interpolation, Loop = LoopExport, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
+			var request = new MemeRequest { IncludeAudio = IncludeAudio, Effects = _effects.Clone(), VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Interpolation = Interpolation, Loop = LoopExport, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes, Captions = CaptionsForInterval(0, Duration) };
 			request.Validate();
 			var result = await InvokeExportAsync(request, token).ConfigureAwait(true);
 			_download = result.Url;

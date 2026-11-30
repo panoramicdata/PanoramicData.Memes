@@ -72,6 +72,7 @@ public partial class Editor
 			await InvokeBrowserAsync("markRange", _range.Start, _range.End).ConfigureAwait(true);
 			_error = false;
 			_message = $"{(markIn ? "In" : "Out")} set to frame at {frame.Start.ToString("0.###", CultureInfo.InvariantCulture)}s, inclusive.";
+			await InvokeAsync(StateHasChanged);
 		}
 		catch (Exception exception) when (exception is JSException or ArgumentException)
 		{
@@ -81,13 +82,13 @@ public partial class Editor
 
 	private void SnapMarkedRange(bool moveIn)
 	{
-		if (_timeline is null)
+		if (_timeline is not null)
 		{
-			return;
+			var bounds = _timeline.Constrain(InFrame, OutFrame, moveIn);
+			_range = new NumericRange(_timeline[bounds.In].Start, _timeline[bounds.Out].End);
+			_previousStart = _range.Start;
+			SyncFrameRange();
 		}
-		var bounds = _timeline.Constrain(InFrame, OutFrame, moveIn);
-		_range = new NumericRange(_timeline[bounds.In].Start, _timeline[bounds.Out].End);
-		_previousStart = _range.Start;
-		SyncFrameRange();
+		PreserveCaptionVideoTimes();
 	}
 }

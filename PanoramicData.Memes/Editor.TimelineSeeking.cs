@@ -9,17 +9,15 @@ public partial class Editor
 	public async Task SeekTimeline(string scope, double value)
 	{
 		if (_busy || _video is null || !double.IsFinite(value) || scope is not ("video" or "caption")) { return; }
-		await SeekSourceAsync(TimelineSeekTime(scope, value)).ConfigureAwait(true);
+		await SeekSourceAsync(TimelineSeekTime(value)).ConfigureAwait(true);
 	}
-	private double TimelineSeekTime(string scope, double value)
+	private double TimelineSeekTime(double value)
 	{
 		if (_timeline is not null)
 		{
-			var frame = Math.Clamp((int)Math.Round(value), 1, scope == "caption" ? ClipFrameCount : _timeline.Count);
-			return _timeline[scope == "caption" ? InFrame + frame - 1 : frame].Start;
+			var frame = Math.Clamp((int)Math.Round(value), 1, _timeline.Count);
+			return _timeline[frame].Start;
 		}
-		var start = scope == "caption" ? _range.Start : 0;
-		var end = scope == "caption" ? _range.End : _video!.Duration;
-		return Math.Clamp(start + value, start, Math.BitDecrement(end));
+		return Math.Clamp(value, 0, Math.BitDecrement(_video!.Duration));
 	}
 }

@@ -59,6 +59,7 @@ public partial class Editor
 		var bounds = _timeline.Constrain(first, last, moveIn);
 		_range = new NumericRange(_timeline[bounds.In].Start, _timeline[bounds.Out].End);
 		_previousStart = _range.Start;
+		PreserveCaptionVideoTimes();
 		SyncFrameRange();
 		await InvokeBrowserAsync("markRange", _range.Start, _range.End).ConfigureAwait(true);
 		await InvokeBrowserAsync("seek", moveIn ? _range.Start : _timeline[bounds.Out].Start).ConfigureAwait(true);

@@ -62,12 +62,14 @@ public partial class Editor
 	{
 		var duration = end - start;
 		var offset = start - _range.Start;
-		var captions = _captions.Where(caption => caption.End > offset && caption.Start < offset + duration).Select(caption => SampleCaption(caption, offset, duration)).ToList();
+		var captions = CaptionsForInterval(offset, duration);
 		var request = new MemeRequest { IncludeAudio = motion && IncludeAudio, VideoUrl = _loadedUrl, Start = start, End = end, Width = preset.Width, FramesPerSecond = preset.Fps, Quality = preset.Quality, Format = OutputFormat, Interpolation = motion ? preset.Interpolation : FrameInterpolation.None, Loop = false, Captions = captions };
 		request.Validate();
 		var subtitles = AssSubtitles.Create(captions, preset.Width, Math.Max(1, (int)Math.Round((double)preset.Width * _video!.Height / _video.Width)));
 		return new PresetRender(preset.Name, request, subtitles, preset.Interpolation);
 	}
+
+	private List<Caption> CaptionsForInterval(double offset, double duration) => _captions.Where(caption => caption.End > offset && caption.Start < offset + duration).Select(caption => SampleCaption(caption, offset, duration)).ToList();
 
 	private static Caption SampleCaption(Caption original, double offset, double duration)
 	{

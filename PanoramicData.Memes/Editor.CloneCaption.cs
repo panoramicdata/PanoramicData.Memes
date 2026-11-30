@@ -19,7 +19,7 @@ public partial class Editor
 			original.CopyTo(clone);
 			_captions.Add(clone);
 			_workspaceMode = "captions";
-			await SelectAsync(clone).ConfigureAwait(true);
+			SelectCaption(clone);
 		}
 		catch (ArgumentException exception) { await BrowserError(exception.Message).ConfigureAwait(true); }
 	}
