@@ -86,9 +86,9 @@ public sealed class MemeProject
 
 	private void ValidateCaptionDuration()
 	{
-		if (!double.IsFinite(CaptionDurationSeconds) || CaptionDurationSeconds <= 0 || CaptionDurationSeconds > 30)
+		if (!double.IsFinite(CaptionDurationSeconds) || CaptionDurationSeconds <= 0)
 		{
-			throw new ArgumentException("Choose a new-caption duration greater than zero and at most 30 seconds.");
+			throw new ArgumentException("Choose a new-caption duration greater than zero.");
 		}
 	}
 
@@ -138,7 +138,7 @@ public sealed class MemeProject
 	{
 		if (!ValidClipRange())
 		{
-			throw new ArgumentException("The project clip must be at most 30 seconds.");
+			throw new ArgumentException("Choose a valid positive project clip range.");
 		}
 		if (Video is null)
 		{
@@ -161,6 +161,6 @@ public sealed class MemeProject
 		}
 	}
 
-	private bool ValidClipRange() => double.IsFinite(Start) && double.IsFinite(End) && Start >= 0 && End > Start && End - Start <= 30 + 1e-9;
+	private bool ValidClipRange() => double.IsFinite(Start) && double.IsFinite(End) && Start >= 0 && End > Start;
 	private static bool ValidVideoInfo(VideoInfo video) => double.IsFinite(video.Duration) && video.Duration > 0 && video.Width is >= 1 and <= 8192 && video.Height is >= 1 and <= 8192;
 }

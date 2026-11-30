@@ -8,6 +8,8 @@ export function previewPosition(seconds, start, end) {
 }
 
 export function syncPreview(video, seconds, start, end, playing, frames) {
+	video.muted = true;
+	video.defaultMuted = true;
 	const state = previewPosition(seconds, start, end);
 	video.style.visibility = state.visible ? "visible" : "hidden";
 	if (!state.visible) {

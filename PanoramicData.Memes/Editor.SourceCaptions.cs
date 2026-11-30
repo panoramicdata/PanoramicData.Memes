@@ -124,7 +124,7 @@ public partial class Editor
 		var last = sources.Max(caption => caption.End);
 		if (first < _range.Start || last > _range.End)
 		{
-			_range = new NumericRange(first, Math.Min(last, first + 30));
+			_range = new NumericRange(first, last);
 			await NormaliseRangeAsync(true).ConfigureAwait(true);
 		}
 		foreach (var source in sources.Where(SourceOverlapsClip))

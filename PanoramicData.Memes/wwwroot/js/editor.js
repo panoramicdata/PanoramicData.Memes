@@ -75,6 +75,7 @@ let sourceFrames;
 export function initialise(dotnet) {
 	reference = dotnet;
 	outputVideo = document.getElementById("output-player");
+	outputVideo.muted = true;
 	initialiseWorkspace(dotnet);
 	initialiseRanges(dotnet, () => clearInterval(timer));
 	fileChangeHandler = installFilePicker(reference, openLocalFile);

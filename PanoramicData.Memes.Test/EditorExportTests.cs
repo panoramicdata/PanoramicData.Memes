@@ -26,7 +26,7 @@ public sealed partial class EditorComponentTests
 		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(10.0);
 		editor.Find(".output-play").Click();
 		context.JSInterop.Invocations["playPreview"].Last().Arguments[2].Should().Be(false);
-		editor.Find("#preview-loop").Change(true);
+		editor.Find("#preview-loop").Click();
 		editor.Find(".output-play").Click();
 		context.JSInterop.Invocations["playPreview"].Last().Arguments[2].Should().Be(true);
 		editor.Find("#export-loop").HasAttribute("checked").Should().BeTrue();

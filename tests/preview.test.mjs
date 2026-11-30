@@ -37,6 +37,8 @@ test("source scrubbing seeks the output and hides and pauses it outside the clip
 	assert.equal(video.style.visibility, "visible");
 	syncPreview(video, 13, 10, 20, true);
 	assert.equal(video.paused, false);
+	assert.equal(video.muted, true);
+	assert.equal(video.defaultMuted, true);
 	syncPreview(video, 21, 10, 20, true);
 	assert.equal(video.style.visibility, "hidden");
 	assert.equal(video.paused, true);

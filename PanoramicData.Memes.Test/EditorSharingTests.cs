@@ -50,7 +50,7 @@ public sealed partial class EditorComponentTests
 		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(1));
 		editor.Find(".caption-actions button").Click();
 		editor.Find(".caption-actions button").Click();
-		editor.Find("#caption-position").Change("Custom");
+		editor.Find(".caption-table tr:last-child .caption-position-select").Change("Custom");
 		editor.Find(".caption-edit:not(.appearance-edit) input[aria-label='Caption X percent']").Change("25");
 		editor.Find(".caption-edit:not(.appearance-edit) input[aria-label='Caption maximum width percent']").Change("60");
 		editor.Find(".caption-edit:not(.appearance-edit) select[aria-label='Caption custom anchor']").Change("MiddleRight");
@@ -75,7 +75,7 @@ public sealed partial class EditorComponentTests
 		var editor = Load(context);
 		editor.WaitForElement(".change-video");
 		await editor.InvokeAsync(() => editor.Instance.SourceFramesReady(new SourceFrameMetadata("WboggjN_G-4", 101, 25, 0.04) { Frames = Enumerable.Range(0, 2525).Select(index => new SourceFrame(index / 25.0, (index + 1) / 25.0)).ToArray() }));
-		editor.Find(".virtual-frames").TextContent.Should().Contain("-1");
+		editor.FindAll(".virtual-frames").Should().BeEmpty();
 		editor.Find("#output-scrubber").Input("1");
 		editor.Find(".output-stage").ClassList.Should().Contain("outside-clip");
 		editor.Find(".output-timeline").TextContent.Should().Contain("frame 1 /");

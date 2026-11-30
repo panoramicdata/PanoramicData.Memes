@@ -32,7 +32,7 @@ public partial class Editor
 		if (captionEnd <= Duration) { return; }
 		var end = _range.Start + captionEnd;
 		if (_timeline is not null) { end = _timeline[_timeline.Find(Math.BitDecrement(end))].End; }
-		if (end - _range.Start > 30 + 1e-9 || end > _video!.Duration || end < _range.Start + captionEnd) { throw new ArgumentException("The full cloned caption would exceed the available video or the 30-second clip limit."); }
+		if (end > _video!.Duration || end < _range.Start + captionEnd) { throw new ArgumentException("The full cloned caption would exceed the available video."); }
 		_range = new NumericRange(_range.Start, end);
 		_selectedClipHandle = "out";
 		SyncFrameRange();

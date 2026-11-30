@@ -68,6 +68,7 @@ function installSurface(output, source) {
 		documentElement: { style: { setProperty() {} }, dataset: {} },
 		getElementById: (id) => elements[id],
 		querySelectorAll: () => [],
+		querySelector: () => ({}),
 		createElement: () => ({ isConnected: true }),
 		addEventListener() {},
 		removeEventListener() {},

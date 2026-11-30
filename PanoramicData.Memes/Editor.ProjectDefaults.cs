@@ -7,7 +7,7 @@ namespace PanoramicData.Memes;
 public partial class Editor
 {
 	private double _captionDurationSeconds = 4;
-	private double CaptionDurationSeconds { get => _captionDurationSeconds; set { if (double.IsFinite(value) && value > 0 && value <= 30) { _captionDurationSeconds = value; } } }
+	private double CaptionDurationSeconds { get => _captionDurationSeconds; set { if (double.IsFinite(value) && value > 0) { _captionDurationSeconds = value; } } }
 	private MemeProject _globalDefaults = new() { Effects = ClipEffects.CreateDefault() };
 	private bool _showProjectDefaults;
 	private void ToggleProjectDefaults() { _showShare = false; _showProjectDefaults = !_showProjectDefaults; }

@@ -1,6 +1,6 @@
-<div class="video-transport" data-playback="@Scope">
-	<div class="transport-boundary">@StartBoundary</div>
-	<div class="transport-center"><span class="transport-mode-label">@(Scope == "source" ? "Video playback" : "Clip playback")</span><div class="transport-buttons">
+<div class="video-transport @(Scope == "output" ? "with-effects" : "")" data-playback="@Scope">
+	@if (BeforeStart is not null) { <div class="transport-effect black-in">@BeforeStart</div> }<div class="transport-boundary">@StartBoundary</div>@if (AfterStart is not null) { <div class="transport-effect fade-in">@AfterStart</div> }
+	<div class="transport-center"><div class="transport-toggles">@if (Scope == "output") { <button class="icon-button guides-toggle" aria-label="Position guides" aria-pressed='@(ShowGuides ? "true" : "false")' title="Toggle position guides" @onclick="GuidesChanged"><i class="fa-solid fa-border-none" aria-hidden="true"></i></button> }<span class="transport-mode-label">@(Scope == "source" ? "Video playback" : "Clip playback")</span>@if (Scope == "output") { <button id="preview-loop" class="icon-button preview-repeat" aria-label="Repeat preview" aria-pressed='@(Loop ? "true" : "false")' title="@(Loop ? "Repeat preview (R)" : "Play once (R)")" @onclick="LoopChanged"><i class="@(Loop ? "fa-solid fa-repeat" : "fa-solid fa-stop")" aria-hidden="true"></i></button> }</div><div class="transport-buttons">
 	<PDButton CssClass="@($"{Scope}-start transport-button")" ToolTip="@(Scope == "output" ? "Clip start" : "Video start")" IsEnabled="IsEnabled" Click='() => Action.InvokeAsync("start")'><i class="fa-solid fa-backward-step" aria-hidden="true"></i><span class="visually-hidden">Start</span></PDButton>
 	<PDButton CssClass="@($"{Scope}-back-ten transport-button")" ToolTip="Back ten frames" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("back-ten")'><i class="fa-solid fa-backward" aria-hidden="true"></i><span class="visually-hidden">Back ten frames</span></PDButton>
 	<PDButton CssClass="@($"{Scope}-back transport-button")" ToolTip="Previous frame" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("back")'><i class="fa-solid fa-caret-left" aria-hidden="true"></i><span class="visually-hidden">Previous frame</span></PDButton>
@@ -8,9 +8,17 @@
 	<PDButton CssClass="@($"{Scope}-forward transport-button")" ToolTip="Next frame" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("forward")'><i class="fa-solid fa-caret-right" aria-hidden="true"></i><span class="visually-hidden">Next frame</span></PDButton>
 	<PDButton CssClass="@($"{Scope}-forward-ten transport-button")" ToolTip="Forward ten frames" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("forward-ten")'><i class="fa-solid fa-forward" aria-hidden="true"></i><span class="visually-hidden">Forward ten frames</span></PDButton>
 	<PDButton CssClass="@($"{Scope}-end transport-button")" ToolTip="@(Scope == "output" ? "Clip end" : "Video end")" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("end")'><i class="fa-solid fa-forward-step" aria-hidden="true"></i><span class="visually-hidden">End</span></PDButton>
-	</div></div><div class="transport-boundary">@EndBoundary</div>
+	</div></div>@if (BeforeEnd is not null) { <div class="transport-effect fade-out">@BeforeEnd</div> }<div class="transport-boundary">@EndBoundary</div>@if (AfterEnd is not null) { <div class="transport-effect black-out">@AfterEnd</div> }
 </div>
 @code {
+	[Parameter] public bool Loop { get; set; }
+	[Parameter] public bool ShowGuides { get; set; }
+	[Parameter] public EventCallback LoopChanged { get; set; }
+	[Parameter] public EventCallback GuidesChanged { get; set; }
+	[Parameter] public RenderFragment? BeforeStart { get; set; }
+	[Parameter] public RenderFragment? AfterStart { get; set; }
+	[Parameter] public RenderFragment? BeforeEnd { get; set; }
+	[Parameter] public RenderFragment? AfterEnd { get; set; }
 	[Parameter] public string Scope { get; set; } = "source";
 	[Parameter] public bool IsPlaying { get; set; }
 	[Parameter] public bool IsEnabled { get; set; }

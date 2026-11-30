@@ -298,7 +298,7 @@ public sealed partial class EditorComponentTests
 		rows[1].TextContent.Should().Contain("64 px").And.Contain("Top");
 		rows[2].TextContent.Should().Contain("48 px").And.Contain("Bottom").And.Contain("YOUR CAPTION HERE");
 		editor.Find(".apply-all").Click();
-		editor.FindAll(".position-badge").Should().OnlyContain(badge => badge.TextContent == "Top center");
+		editor.FindAll(".caption-position-select").Should().HaveCount(3).And.OnlyContain(select => select.GetAttribute("value") == "Top");
 		editor.FindAll(".time-cell").Should().OnlyContain(cell => cell.TextContent.Contains("0.00") && cell.TextContent.Contains("4.00"));
 	}
 
@@ -314,12 +314,12 @@ public sealed partial class EditorComponentTests
 		editor.WaitForAssertion(() => editor.Markup.Should().Contain("Defaults saved"));
 		var saved = (string)context.JSInterop.Invocations["saveCaptionDefaults"].Single().Arguments[0]!;
 		editor.Find(".caption-actions button").Click();
-		editor.Find(".position-badge").TextContent.Should().Be("Middle center");
+		editor.Find(".caption-position-select").GetAttribute("value").Should().Be("Center");
 		editor.Find(".caption-select small").TextContent.Should().Contain("72 px");
 		using var nextContext = Context(true, savedDefaults: saved);
 		var nextEditor = Load(nextContext);
 		nextEditor.WaitForElement(".source-copy").Click();
-		nextEditor.WaitForAssertion(() => nextEditor.Find(".position-badge").TextContent.Should().Be("Middle center"));
+		nextEditor.WaitForAssertion(() => nextEditor.Find(".caption-position-select").GetAttribute("value").Should().Be("Center"));
 		nextEditor.Find(".caption-select small").TextContent.Should().Contain("72 px");
 	}
 
@@ -425,14 +425,14 @@ public sealed partial class EditorComponentTests
 	}
 
 	[Fact]
-	public void ManualClipEndClampsTheRangeToThirtySeconds()
+	public void ManualClipEndAllowsLongerClipsWithoutMovingIn()
 	{
 		using var context = Context(false);
 		var editor = Load(context);
 		editor.WaitForElement(".generate-button:not([disabled])");
 		editor.Find("input[aria-label='Clip end seconds']").Change("40");
-		editor.WaitForAssertion(() => editor.Find(".duration-badge").TextContent.Should().Contain("30.0s"));
-		editor.Find("input[aria-label='Clip start seconds']").GetAttribute("value").Should().Be("10");
+		editor.WaitForAssertion(() => editor.Find(".duration-badge").TextContent.Should().Contain("40.0s"));
+		editor.Find("input[aria-label='Clip start seconds']").GetAttribute("value").Should().Be("0");
 	}
 
 	[Fact]

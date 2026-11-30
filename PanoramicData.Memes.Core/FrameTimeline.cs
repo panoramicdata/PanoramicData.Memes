@@ -27,7 +27,7 @@ public sealed class FrameTimeline
 		}
 		_frames = frames;
 	}
-	private static bool ValidFrame(SourceFrame frame) => double.IsFinite(frame.Start) && double.IsFinite(frame.End) && frame.Start >= 0 && frame.End > frame.Start && frame.End - frame.Start <= 30 + 1e-9;
+	private static bool ValidFrame(SourceFrame frame) => double.IsFinite(frame.Start) && double.IsFinite(frame.End) && frame.Start >= 0 && frame.End > frame.Start;
 	/// <summary>Gets the number of source frames.</summary>
 	public int Count => _frames.Length;
 	/// <summary>Gets a frame by its one-based number.</summary>
@@ -51,7 +51,7 @@ public sealed class FrameTimeline
 		}
 		return low + 1;
 	}
-	/// <summary>Clamps inclusive frame marks and preserves the 30-second maximum.</summary>
+	/// <summary>Clamps inclusive frame marks to available source frames.</summary>
 	public (int In, int Out) Constrain(int first, int last, bool moveIn)
 	{
 		first = Math.Clamp(first, 1, Count);
@@ -60,26 +60,6 @@ public sealed class FrameTimeline
 		{
 			if (moveIn) { last = first; }
 			else { first = last; }
-		}
-		if (this[last].End - this[first].Start <= 30 + 1e-9)
-		{
-			return (first, last);
-		}
-		if (moveIn)
-		{
-			last = Find(this[first].Start + 30);
-			if (this[last].End - this[first].Start > 30 + 1e-9)
-			{
-				last--;
-			}
-		}
-		else
-		{
-			first = Find(this[last].End - 30);
-			if (this[last].End - this[first].Start > 30 + 1e-9)
-			{
-				first++;
-			}
 		}
 		return (first, last);
 	}

@@ -37,9 +37,9 @@ public sealed class MemeRequest
 		{
 			_ = YouTubeUrl.GetVideoId(VideoUrl);
 		}
-		if (!double.IsFinite(Start) || !double.IsFinite(End) || Start < 0 || End <= Start || End - Start > 30 + 1e-9)
+		if (!double.IsFinite(Start) || !double.IsFinite(End) || Start < 0 || End <= Start)
 		{
-			throw new ArgumentException("Choose a clip longer than zero and at most 30 seconds.");
+			throw new ArgumentException("Choose a clip longer than zero.");
 		}
 		ValidateOutput();
 		ArgumentNullException.ThrowIfNull(Captions);

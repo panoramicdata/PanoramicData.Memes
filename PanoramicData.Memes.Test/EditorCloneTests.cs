@@ -43,15 +43,14 @@ public sealed partial class EditorComponentTests
 		SavedProject(context).Captions.Last().End.Should().Be(8);
 	}
 	[Fact]
-	public void CloneCannotExceedTheThirtySecondClipLimit()
+	public void CloneCanExtendBeyondThirtySeconds()
 	{
 		var project = CaptionProject(30, [new Caption { Text = "Original", End = 16 }, new Caption { Text = "Last", Start = 27, End = 29 }]);
 		using var context = Context(false, savedSession: new SavedMemeSession(Guid.NewGuid(), JsonSerializer.Serialize(project, ProjectJsonOptions)));
 		var editor = context.Render<Editor>();
 		editor.WaitForElement(".clone-caption").Click();
-		editor.WaitForElement(".notice.error").TextContent.Should().Contain("30-second");
-		SavedProject(context).Captions.Should().HaveCount(2);
-		SavedProject(context).End.Should().Be(30);
+		editor.WaitForAssertion(() => SavedProject(context).Captions.Should().HaveCount(3));
+		SavedProject(context).End.Should().Be(45);
 	}
 	private static MemeProject CaptionProject(double end, List<Caption> captions) => new() { SourceUrl = "https://www.youtube.com/watch?v=WboggjN_G-4", Video = new VideoInfo("WboggjN_G-4", "Video", 101, 480, 272, []), End = end, Captions = captions };
 }

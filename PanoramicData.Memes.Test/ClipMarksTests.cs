@@ -18,12 +18,12 @@ public sealed class ClipMarksTests
 	}
 
 	[Fact]
-	public void MovingOutBeyondThirtySecondsMovesInAndStillIncludesTheOutFrame()
+	public void MovingOutBeyondThirtySecondsKeepsInAndIncludesTheOutFrame()
 	{
 		var frame = new SourceFrame(120, 120.04);
 		var interval = ClipMarks.SetOut(new ClipInterval(0, 5), frame, 200);
 		interval.End.Should().Be(120.04);
-		(interval.End - interval.Start).Should().BeApproximately(30, 1e-9);
+		interval.Start.Should().Be(0);
 		interval.Start.Should().BeLessThanOrEqualTo(frame.Start);
 	}
 

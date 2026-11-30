@@ -283,17 +283,6 @@ public partial class Editor
 		var minimum = Math.Min(_minimumClipDuration, maximum);
 		_range.Start = double.IsFinite(_range.Start) ? Math.Clamp(_range.Start, 0, Math.Max(0, maximum - minimum)) : 0;
 		_range.End = double.IsFinite(_range.End) ? Math.Clamp(_range.End, Math.Min(maximum, _range.Start + minimum), maximum) : maximum;
-		if (Duration > 30)
-		{
-			if (startMoved)
-			{
-				_range.End = _range.Start + 30;
-			}
-			else
-			{
-				_range.Start = _range.End - 30;
-			}
-		}
 		SelectMovedHandle(startMoved);
 		SnapMarkedRange(startMoved);
 		_previousStart = _range.Start;

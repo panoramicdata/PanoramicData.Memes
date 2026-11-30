@@ -29,7 +29,7 @@ public partial class Editor
 			await InvokeBrowserAsync("markRange", _range.Start, _range.End).ConfigureAwait(true);
 		}
 		_frameMarkersReady = true;
-		_frameMarkerStatus = "In and out marks include the selected frame. I/O set marks. [ / ] select In/Out. ←/→ move 1 frame; Shift moves 10.";
+		_frameMarkerStatus = "In and out marks include the selected frame. I/O set marks. [ / ] select In/Out. ←/→ move 1 frame; Alt moves 10. Hold Shift for the source.";
 		await InvokeAsync(StateHasChanged);
 	}
 

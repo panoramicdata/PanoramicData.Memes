@@ -15,7 +15,9 @@ const timelines = {
 
 export function timelineKey(event, reference, scope = "video") {
 	const target = timelines[scope] ?? timelines.video;
-	const selection = { "[": "in", "]": "out" }[event.key];
+	const selection = { "[": "in", "]": "out", "{": "in", "}": "out" }[
+		event.key
+	];
 	if (selection) {
 		reference.invokeMethodAsync(target.select, selection);
 		focusHandle(target.id, selection);
@@ -34,7 +36,7 @@ function focusHandle(id, selection) {
 }
 
 function frameStep(event) {
-	return (event.key === "ArrowLeft" ? -1 : 1) * (event.shiftKey ? 10 : 1);
+	return (event.key === "ArrowLeft" ? -1 : 1) * (event.altKey ? 10 : 1);
 }
 
 export function markShortcut(key, scope) {
@@ -42,8 +44,7 @@ export function markShortcut(key, scope) {
 }
 
 export function ignoreTimelineKey(event) {
-	if (event.ctrlKey || event.altKey || event.metaKey || event.repeat)
-		return true;
+	if (event.ctrlKey || event.metaKey || event.repeat) return true;
 	return editingText(event.target);
 }
 

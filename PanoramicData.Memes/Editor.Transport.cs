@@ -5,7 +5,6 @@ namespace PanoramicData.Memes;
 
 public partial class Editor
 {
-	private string _activePlaybackMode = "video";
 	private static bool ClipPlayback(string scope) => scope == "output";
 	/// <summary>Toggles playback for the focused transport, preserving text-field space entry.</summary>
 	[JSInvokable]
@@ -16,13 +15,11 @@ public partial class Editor
 	}
 	private Task PlayTransportAsync(string scope)
 	{
-		_activePlaybackMode = ClipPlayback(scope) ? "clip" : "video";
 		return ClipPlayback(scope) ? InvokeBrowserAsync("playPreview", _range.Start, _range.End, LoopPreview).AsTask() : InvokeBrowserAsync("playSource").AsTask();
 	}
 	private Task TransportActionAsync(string scope, string action)
 	{
 		if (_busy || _video is null) { return Task.CompletedTask; }
-		_activePlaybackMode = ClipPlayback(scope) ? "clip" : "video";
 		return action switch {
 			"play" => TogglePlayback(scope),
 			"start" => ClipPlayback(scope) && _effects.StartBlackFrames > 0 ? SeekPaddedFrameAsync(1) : SeekSourceAsync(ClipPlayback(scope) ? _range.Start : 0),

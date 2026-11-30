@@ -23,7 +23,11 @@ test("timeline shortcuts select boundaries and nudge exact frame counts", () => 
 		let prevented = false;
 		assert.equal(
 			timelineKey(
-				{ key, shiftKey, preventDefault: () => (prevented = true) },
+				{
+					key,
+					altKey: shiftKey,
+					preventDefault: () => (prevented = true),
+				},
 				reference,
 			),
 			true,
@@ -50,7 +54,7 @@ test("caption shortcuts target caption handles and never change the video range"
 	]) {
 		assert.equal(
 			timelineKey(
-				{ key, shiftKey, preventDefault() {} },
+				{ key, altKey: shiftKey, preventDefault() {} },
 				reference,
 				"caption",
 			),

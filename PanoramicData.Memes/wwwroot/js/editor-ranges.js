@@ -1,6 +1,17 @@
 import { seekTimelineTrack } from "./timeline-seek.js";
 import { followCaptionLists } from "./caption-follow.js";
-import { playbackShortcut } from "./playback-keys.js";
+import { workflowShortcut, captionActionShortcut } from "./workflow-keys.js";
+import {
+	initialiseShortcutHints,
+	disposeShortcutHints,
+	shortcutHintKey,
+} from "./shortcut-hints.js";
+import {
+	initialiseCaptionDragging,
+	disposeCaptionDragging,
+	captionHandleKey,
+	positionCaptionHandles,
+} from "./caption-drag.js";
 import {
 	timelineKey,
 	markShortcut,
@@ -14,15 +25,15 @@ let reference,
 	handleSelection,
 	onError;
 let timelineScope = "video";
-let playbackScope = "source";
+
 export function initialiseRanges(dotnet, fail) {
 	onError = fail;
 	reference = dotnet;
+	initialiseShortcutHints();
+	initialiseCaptionDragging(dotnet);
 	installMarkShortcuts();
 	observeRanges();
 	handleSelection = (event) => {
-		const transport = event.target.closest?.("[data-playback]");
-		if (transport) playbackScope = transport.dataset.playback;
 		const scope = event.target.closest?.("[data-timeline]");
 		if (scope) timelineScope = scope.dataset.timeline;
 		const handle = event.target.closest?.(
@@ -46,10 +57,15 @@ export function initialiseRanges(dotnet, fail) {
 
 function installMarkShortcuts() {
 	keyHandler = (event) => {
+		if (captionHandleKey(event, reference) || shortcutHintKey(event))
+			return;
 		if (ignoreTimelineKey(event)) return;
-		if (playbackShortcut(event, reference, playbackScope)) return;
-		if (timelineKey(event, reference, timelineScope)) return;
-		const operation = markShortcut(event.key, timelineScope);
+		if (workflowShortcut(event, reference) || captionActionShortcut(event))
+			return;
+		const scope = event.shiftKey ? "video" : "caption";
+		if (timelineKey(event, reference, scope)) return;
+		if (event.altKey) return;
+		const operation = markShortcut(event.key, scope);
 		if (!operation) return;
 		event.preventDefault();
 		reference?.invokeMethodAsync(operation).catch(onError);
@@ -70,6 +86,7 @@ function observeRanges() {
 	});
 	const observe = () => {
 		followCaptionLists();
+		positionCaptionHandles();
 		for (const id of ["clip-range", "caption-range"]) {
 			const element = document.getElementById(id);
 			if (element && !element.dataset.observed) {
@@ -90,12 +107,20 @@ function observeRanges() {
 			"data-max",
 			"data-current",
 			"data-follow",
+			"data-x",
+			"data-y",
+			"data-width",
+			"data-padding",
+			"data-horizontal",
+			"data-vertical",
 		],
 	});
 	observe();
 }
 
 export function disposeRanges() {
+	disposeShortcutHints();
+	disposeCaptionDragging();
 	document.removeEventListener("keydown", keyHandler);
 	document.removeEventListener("pointerdown", handleSelection, true);
 	document.removeEventListener("focusin", handleSelection);

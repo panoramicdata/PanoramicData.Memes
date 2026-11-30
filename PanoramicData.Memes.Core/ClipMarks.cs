@@ -13,16 +13,15 @@ public sealed record SourceFrameMetadata(string VideoId, double Duration, double
 /// <summary>A clip interval with an exclusive end time.</summary>
 public sealed record ClipInterval(double Start, double End);
 
-/// <summary>Places inclusive frame marks while preserving the 30-second clip maximum.</summary>
+/// <summary>Places inclusive frame marks within the source video.</summary>
 public static class ClipMarks
 {
 	/// <summary>Sets the in mark to the first instant of the selected frame.</summary>
 	public static ClipInterval SetIn(ClipInterval current, SourceFrame frame, double duration)
 	{
 		ValidateFrame(frame, duration);
-		var span = Math.Clamp(current.End - current.Start, Math.Min(30, frame.End - frame.Start), 30);
+		var span = Math.Max(current.End - current.Start, frame.End - frame.Start);
 		var end = current.End > frame.Start ? current.End : Math.Min(duration, frame.Start + span);
-		end = Math.Min(end, frame.Start + 30);
 		return new ClipInterval(frame.Start, Math.Max(end, frame.End));
 	}
 
@@ -30,10 +29,10 @@ public static class ClipMarks
 	public static ClipInterval SetOut(ClipInterval current, SourceFrame frame, double duration)
 	{
 		ValidateFrame(frame, duration);
-		var span = Math.Clamp(current.End - current.Start, Math.Min(30, frame.End - frame.Start), 30);
+		var span = Math.Max(current.End - current.Start, frame.End - frame.Start);
 		var start = current.Start < frame.End ? current.Start : Math.Max(0, frame.End - span);
 		start = Math.Min(start, frame.Start);
-		return new ClipInterval(Math.Max(start, frame.End - 30), frame.End);
+		return new ClipInterval(start, frame.End);
 	}
 
 	private static void ValidateFrame(SourceFrame frame, double duration)
@@ -43,9 +42,9 @@ public static class ClipMarks
 		{
 			throw new ArgumentException("The current source frame has invalid timing.");
 		}
-		if (!double.IsFinite(duration) || frame.End > duration || frame.End - frame.Start > 30 + 1e-9)
+		if (!double.IsFinite(duration) || frame.End > duration)
 		{
-			throw new ArgumentException("The current frame must fit within the video and the 30-second clip limit.");
+			throw new ArgumentException("The current frame must fit within the video.");
 		}
 	}
 

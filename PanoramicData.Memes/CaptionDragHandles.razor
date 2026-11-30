@@ -1,0 +1,10 @@
+@{ var box = CaptionGeometry.Measure(Caption, 480, 270); }
+<span class="caption-drag-handles" data-caption-id="@Caption.Id" data-x="@Number(Caption.XPercent)" data-y="@Number(Caption.YPercent)" data-width="@Number(Caption.MaxWidthPercent)" data-padding="@Number(Caption.PaddingPercent)" data-horizontal="@Number(box.HorizontalAnchor)" data-vertical="@Number(box.VerticalAnchor)">
+<button type="button" class="caption-drag-handle caption-anchor" data-drag="anchor" aria-label="Move caption anchor" title="Drag caption anchor; arrows move it, Alt+arrows move ten percent" style="@FormattableString.Invariant($"left:{box.HorizontalAnchor * 100}%;top:{box.VerticalAnchor * 100}%")"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i></button>
+<button type="button" class="caption-drag-handle caption-width-left" data-drag="left" aria-label="Resize caption left edge" title="Drag left edge to change caption width">↔</button>
+<button type="button" class="caption-drag-handle caption-width-right" data-drag="right" aria-label="Resize caption right edge" title="Drag right edge to change caption width">↔</button>
+</span>
+@code {
+	[Parameter, EditorRequired] public Caption Caption { get; set; } = new();
+	private static string Number(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}

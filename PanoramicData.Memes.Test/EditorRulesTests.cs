@@ -36,16 +36,15 @@ public sealed class EditorRulesTests
 	}
 
 	[Fact]
-	public void AllowsExactlyThirtySecondsAndUnlimitedOutputSize()
+	public void AllowsLongClipsAndUnlimitedOutputSize()
 	{
 		var request = Request();
-		request.End = 30;
+		request.End = 3600;
 		request.Validate();
 		request.MaxSizeMegabytes.Should().Be(0);
 	}
 
 	[Theory]
-	[InlineData(0, 30.01)]
 	[InlineData(-1, 4)]
 	[InlineData(4, 4)]
 	[InlineData(double.NaN, 4)]

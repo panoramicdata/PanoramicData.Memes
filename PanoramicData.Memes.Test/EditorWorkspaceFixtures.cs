@@ -27,9 +27,9 @@ internal static class EditorWorkspaceFixtures
 	private static async Task WriteAdditionalWorkspaceFixturesAsync(IRenderedComponent<Editor> editor, string output, int width)
 	{
 		editor.Find(".workspace-modes .mode-captions").Click();
-		editor.Find("#caption-position").Change("Custom");
+		editor.Find(".caption-table tr:last-child .caption-position-select").Change("Custom");
 		await File.WriteAllTextAsync(Path.Combine(output, width + "-captions-custom.html"), editor.Markup);
-		editor.Find("#caption-position").Change("Bottom");
+		editor.Find(".caption-table tr:last-child .caption-position-select").Change("Bottom");
 		editor.Find(".workspace-modes .mode-projects").Click();
 		editor.Find(".project-defaults-button").Click();
 		await File.WriteAllTextAsync(Path.Combine(output, width + "-projects-defaults.html"), editor.Markup);
