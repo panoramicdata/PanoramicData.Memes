@@ -57,9 +57,7 @@ export function initialiseRanges(dotnet, fail) {
 
 function installMarkShortcuts() {
 	keyHandler = (event) => {
-		if (captionHandleKey(event, reference) || shortcutHintKey(event))
-			return;
-		if (ignoreTimelineKey(event)) return;
+		if (handledKey(event)) return;
 		if (workflowShortcut(event, reference) || captionActionShortcut(event))
 			return;
 		const scope = event.shiftKey ? "video" : "caption";

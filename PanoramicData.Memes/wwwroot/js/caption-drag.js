@@ -9,21 +9,23 @@ export function captionDragValue(start, kind, dx, dy) {
 	const width = clamp(start.width + (direction * dx) / span, 1, 100);
 	const left = start.x - start.horizontal * start.width;
 	const nextLeft = kind === "left" ? left + start.width - width : left;
-	return {
+	const result = {
 		x: clamp(nextLeft + start.horizontal * width, 0, 100),
 		y: start.y,
 		width,
 	};
+	return result;
 }
 function values(handles) {
 	const data = handles.dataset;
-	return {
+	const result = {
 		x: Number(data.x),
 		y: Number(data.y),
 		width: Number(data.width),
 		padding: Number(data.padding),
 		horizontal: Number(data.horizontal),
 	};
+	return result;
 }
 function notify(handles, value, reference) {
 	return reference
