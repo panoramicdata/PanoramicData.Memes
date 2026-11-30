@@ -112,7 +112,7 @@ public sealed class EditorRulesTests
 	public void CaptionEffectsCanBeDisabled()
 	{
 		var subtitle = AssSubtitles.Create([new Caption { Text = "Plain", End = 1, Outline = false, DropShadow = false }], 240, 135);
-		subtitle.Should().Contain("\\an2\\pos(120,130.5)\\fs24\\bord0\\shad0");
+		subtitle.Should().Contain("\\an2\\pos(120,130.5)\\fs27.94\\bord0\\shad0");
 		subtitle.Should().NotContain("Dialogue: 0,");
 	}
 

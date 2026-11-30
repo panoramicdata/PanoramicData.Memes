@@ -5,7 +5,7 @@ namespace PanoramicData.Memes;
 
 public partial class Editor
 {
-	private sealed record ExportPreset(string Name, int Width, int Fps, int Quality, FrameInterpolation Interpolation);
+	private sealed record ExportPreset(string Name, int Width, double Fps, int Quality, FrameInterpolation Interpolation);
 	private FrameInterpolation Interpolation { get; set; }
 	private int _presetIndex;
 	private string _exportView = "settings";
@@ -63,7 +63,7 @@ public partial class Editor
 		var duration = end - start;
 		var offset = start - _range.Start;
 		var captions = _captions.Where(caption => caption.End > offset && caption.Start < offset + duration).Select(caption => SampleCaption(caption, offset, duration)).ToList();
-		var request = new MemeRequest { VideoUrl = _loadedUrl, Start = start, End = end, Width = preset.Width, FramesPerSecond = preset.Fps, Quality = preset.Quality, Format = OutputFormat, Interpolation = motion ? preset.Interpolation : FrameInterpolation.None, Loop = false, Captions = captions };
+		var request = new MemeRequest { IncludeAudio = motion && IncludeAudio, VideoUrl = _loadedUrl, Start = start, End = end, Width = preset.Width, FramesPerSecond = preset.Fps, Quality = preset.Quality, Format = OutputFormat, Interpolation = motion ? preset.Interpolation : FrameInterpolation.None, Loop = false, Captions = captions };
 		request.Validate();
 		var subtitles = AssSubtitles.Create(captions, preset.Width, Math.Max(1, (int)Math.Round((double)preset.Width * _video!.Height / _video.Width)));
 		return new PresetRender(preset.Name, request, subtitles, preset.Interpolation);

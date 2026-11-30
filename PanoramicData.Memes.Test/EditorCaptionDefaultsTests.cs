@@ -50,7 +50,7 @@ public sealed partial class EditorComponentTests
 		editor.Find("#video-url").Input("https://www.youtube.com/watch?v=WboggjN_G-4");
 		editor.Find(".source-input button").Click();
 		editor.WaitForAssertion(() => editor.Find("#caption-duration").GetAttribute("value").Should().Be("6"));
-		SavedProject(context).Width.Should().Be(640);
+		SavedProject(context).Width.Should().Be(480);
 	}
 
 	[Fact]

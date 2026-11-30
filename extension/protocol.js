@@ -110,6 +110,7 @@ export function publicVideoInfo(info, videoId) {
 		duration: info.basic_info.duration,
 		width: format.width,
 		height: format.height,
+		frameRate: sourceFrameRate(format),
 		tracks: (info.captions?.caption_tracks ?? []).map((track) => ({
 			language: track.language_code,
 			name: track.name.toString(),
@@ -144,4 +145,8 @@ function validCharacters(value, minimum, maximum) {
 		value.length <= maximum &&
 		[...value].every((character) => allowed.includes(character))
 	);
+}
+
+function sourceFrameRate(format) {
+	return Number.isFinite(format.fps) && format.fps > 0 ? format.fps : 30;
 }

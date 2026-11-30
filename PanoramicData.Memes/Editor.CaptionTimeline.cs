@@ -37,10 +37,10 @@ public partial class Editor
 		}
 		await SeekPaddingFrameAsync(relativeFrame, contentFrames).ConfigureAwait(true);
 	}
-	private double ContentFrameTime(int frame) => _timeline is null ? _range.Start + (frame - 1) / (double)FramesPerSecond : _timeline[InFrame + frame - 1].Start;
+	private double ContentFrameTime(int frame) => _timeline is null ? _range.Start + (frame - 1) / FramesPerSecond : _timeline[InFrame + frame - 1].Start;
 	private async Task SeekPaddingFrameAsync(int relativeFrame, int contentFrames)
 	{
-		var position = relativeFrame < 1 ? (relativeFrame - 1) / (double)FramesPerSecond : Duration + (relativeFrame - contentFrames - 1) / (double)FramesPerSecond;
+		var position = relativeFrame < 1 ? (relativeFrame - 1) / FramesPerSecond : Duration + (relativeFrame - contentFrames - 1) / FramesPerSecond;
 		_sourceTime = ContentFrameTime(relativeFrame < 1 ? 1 : contentFrames);
 		await InvokeBrowserAsync("seek", _sourceTime).ConfigureAwait(true);
 		await InvokeBrowserAsync("seekClipOutput", position).ConfigureAwait(true);

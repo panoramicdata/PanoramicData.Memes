@@ -14,7 +14,7 @@ public sealed class ExportOptionsTests
 		request.Interpolation = (FrameInterpolation)99;
 		request.Invoking(value => value.Validate()).Should().Throw<ArgumentException>();
 		request.Interpolation = FrameInterpolation.Blend;
-		request.FramesPerSecond = 61;
+		request.FramesPerSecond = double.NaN;
 		request.Invoking(value => value.Validate()).Should().Throw<ArgumentException>();
 		var project = new MemeProject();
 		project.Loop.Should().BeTrue();

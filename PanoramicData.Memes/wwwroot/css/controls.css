@@ -328,3 +328,12 @@
 :root[data-editing-keyboard="true"] .workspace.mode-clip .output-timeline {
 	grid-row: 2;
 }
+
+.workspace .output-options :is(.export-audio, .filename-version-option) input {
+	width: auto;
+	height: 16px;
+}
+
+.workspace.mode-export .output-options .filename-version-option {
+	display: block;
+}

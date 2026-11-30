@@ -88,7 +88,7 @@ public sealed partial class EditorComponentTests
 		editor.Find("#output-scrubber").Input("5");
 		editor.WaitForAssertion(() => {
 			context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(1.12);
-			editor.Find(".output-timeline").TextContent.Should().Contain("00:00:00.253").And.Contain("frame 5 / 7");
+			editor.Find(".output-timeline").TextContent.Should().Contain("00:00:00.200").And.Contain("frame 5 / 7");
 		});
 		editor.Find(".caption-actions button").Click();
 		editor.Find("input[aria-label='Caption In frame number']").Change("2");

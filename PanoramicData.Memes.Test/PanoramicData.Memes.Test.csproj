@@ -21,4 +21,8 @@
 		<ProjectReference Include="../PanoramicData.Memes.Core/PanoramicData.Memes.Core.csproj" />
 	</ItemGroup>
 	<ItemGroup><None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+	<ItemGroup>
+		<None Include="../tests/fixtures/font-caption.ass" Link="Fixtures/font-caption.ass" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="../PanoramicData.Memes/wwwroot/vendor/DejaVuSans-Bold.ttf" Link="Fixtures/DejaVuSans-Bold.ttf" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
 </Project>

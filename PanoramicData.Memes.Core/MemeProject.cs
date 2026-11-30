@@ -5,6 +5,8 @@ public sealed class MemeProject
 {
 	/// <summary>Gets or sets whether download filenames include the saved export timestamp.</summary>
 	public bool IncludeVersionInFileName { get; set; }
+	/// <summary>Gets or sets whether MP4 exports retain available source audio.</summary>
+	public bool IncludeAudio { get; set; }
 	/// <summary>Gets or sets black padding and fades in output frames.</summary>
 	public ClipEffects Effects { get; set; } = new();
 	private static readonly HashSet<string> WorkspaceModes = ["source", "output", "clip", "captions", "style", "export", "transcript", "help", "projects"];
@@ -42,7 +44,7 @@ public sealed class MemeProject
 	/// <summary>Gets or sets the requested output width.</summary>
 	public int Width { get; set; } = 480;
 	/// <summary>Gets or sets requested frames per second.</summary>
-	public int FramesPerSecond { get; set; } = 15;
+	public double FramesPerSecond { get; set; } = 15;
 	/// <summary>Gets or sets interpolation for generated frames.</summary>
 	public FrameInterpolation Interpolation { get; set; }
 	/// <summary>Gets or sets export repeat behavior.</summary>

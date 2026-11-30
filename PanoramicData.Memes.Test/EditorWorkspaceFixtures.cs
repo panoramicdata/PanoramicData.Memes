@@ -26,6 +26,10 @@ internal static class EditorWorkspaceFixtures
 
 	private static async Task WriteAdditionalWorkspaceFixturesAsync(IRenderedComponent<Editor> editor, string output, int width)
 	{
+		editor.Find(".workspace-modes .mode-export").Click();
+		editor.Find("#output-format").Change("Mp4");
+		await File.WriteAllTextAsync(Path.Combine(output, width + "-export-audio.html"), editor.Markup);
+		editor.Find("#output-format").Change("Gif");
 		editor.Find(".workspace-modes .mode-captions").Click();
 		editor.Find(".caption-table tr:last-child .caption-position-select").Change("Custom");
 		await File.WriteAllTextAsync(Path.Combine(output, width + "-captions-custom.html"), editor.Markup);

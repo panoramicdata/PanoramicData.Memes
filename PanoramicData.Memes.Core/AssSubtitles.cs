@@ -25,7 +25,7 @@ public static class AssSubtitles
 	{
 		var layout = CaptionGeometry.Measure(caption, width, height);
 		var scale = layout.Scale;
-		var size = caption.FontSize * scale;
+		var size = SubtitleFontSize(caption.FontSize * scale);
 		var stroke = caption.Outline ? caption.OutlineWidth * scale : 0;
 		var text = Escape(caption.DisplayText);
 		var margin = (int)Math.Round((width - layout.Width) / 2);
@@ -42,10 +42,14 @@ public static class AssSubtitles
 	{
 		var offset = caption.ShadowDepth * layout.Scale;
 		var alpha = (int)Math.Round(255 * (1 - caption.ShadowOpacity / 100.0));
-		var style = FormattableString.Invariant($"{{\\an{layout.Alignment}\\pos({layout.X + offset:0.##},{layout.Y + offset:0.##})\\fs{caption.FontSize * layout.Scale:0.##}\\bord0\\shad0\\blur{caption.ShadowBlur * layout.Scale:0.##}\\1c&H000000&\\1a&H{alpha:X2}&}}");
+		var style = FormattableString.Invariant($"{{\\an{layout.Alignment}\\pos({layout.X + offset:0.##},{layout.Y + offset:0.##})\\fs{SubtitleFontSize(caption.FontSize * layout.Scale):0.##}\\bord0\\shad0\\blur{caption.ShadowBlur * layout.Scale:0.##}\\1c&H000000&\\1a&H{alpha:X2}&}}");
 		builder.AppendLine($"Dialogue: 0,{interval}{style}{text}");
 	}
 
+
+	// libass sizes the font by Win ascent + descent; CSS uses unitsPerEm.
+	// Bundled DejaVuSans-Bold.ttf: (1901 + 483) / 2048.
+	private static double SubtitleFontSize(double cssPixels) => cssPixels * 2384 / 2048;
 
 	private static string Timestamp(double seconds)
 	{

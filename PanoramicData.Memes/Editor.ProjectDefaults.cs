@@ -13,7 +13,7 @@ public partial class Editor
 	private void ToggleProjectDefaults() { _showShare = false; _showProjectDefaults = !_showProjectDefaults; }
 	private MemeProject CaptureProjectDefaults() => new()
 	{
-		IncludeVersionInFileName = IncludeVersionInFileName, Effects = _effects.Clone(), WorkspaceMode = "source", CaptionDurationSeconds = CaptionDurationSeconds,
+		IncludeAudio = IncludeAudio, IncludeVersionInFileName = IncludeVersionInFileName, Effects = _effects.Clone(), WorkspaceMode = "source", CaptionDurationSeconds = CaptionDurationSeconds,
 		Defaults = _defaults, Appearance = _defaults, ShowGuides = ShowGuides,
 		Width = OutputWidth, FramesPerSecond = FramesPerSecond, Interpolation = Interpolation,
 		Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes,

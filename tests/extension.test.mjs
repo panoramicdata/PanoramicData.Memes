@@ -122,6 +122,7 @@ test("formats without a direct URL do not prevent selecting a downloadable forma
 
 test("both no-caption and automatic-caption videos produce editor metadata", () => {
 	const format = {
+		fps: 60000 / 1001,
 		has_video: true,
 		width: 480,
 		height: 272,
@@ -133,6 +134,7 @@ test("both no-caption and automatic-caption videos produce editor metadata", () 
 		streaming_data: { formats: [format] },
 	};
 	assert.deepEqual(publicVideoInfo(info, "WboggjN_G-4").tracks, []);
+	assert.equal(publicVideoInfo(info, "WboggjN_G-4").frameRate, 60000 / 1001);
 	info.captions = {
 		caption_tracks: [{ language_code: "en", name: "English", kind: "asr" }],
 	};

@@ -21,6 +21,7 @@ public partial class Editor
 			return;
 		}
 		_video = _video with { Duration = Math.Max(_video.Duration, metadata.Duration), FrameRate = metadata.FrameRate };
+		RefineSourceFrameRate(metadata.FrameRate);
 		_minimumClipDuration = Math.Min(metadata.MinimumFrameDuration, _video.Duration);
 		_timeline = metadata.Frames.Length > 0 ? new FrameTimeline(metadata.Frames) : null;
 		if (_timeline is not null)

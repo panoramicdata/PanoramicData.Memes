@@ -31,7 +31,7 @@ public partial class Editor
 	private bool _downloadPreviewError;
 	private int _trackIndex;
 	private int OutputWidth { get; set; } = 480;
-	private int FramesPerSecond { get; set; } = 15;
+	private double FramesPerSecond { get; set; } = 15;
 	private bool LoopExport { get; set; } = true;
 	private bool _sourceIsPlaying;
 	private int OutputQuality { get; set; } = 85;
@@ -128,6 +128,7 @@ public partial class Editor
 			}
 			_awaitingLocalFile = false;
 			_video = video;
+			UseSourceOutputDefaults(video);
 			_sessionName = video.Title;
 			_choosingSource = false;
 			_outputReady = false;
@@ -202,6 +203,7 @@ public partial class Editor
 			ApplyNewProjectDefaults();
 		}
 		_video = video;
+		UseSourceOutputDefaults(video);
 		_sessionName = video.Title;
 		_choosingSource = false;
 		_outputReady = false;
@@ -363,7 +365,7 @@ public partial class Editor
 			_download = null;
 			_renderPercent = null;
 			_renderStage = "Preparing export";
-			var request = new MemeRequest { Effects = _effects.Clone(), VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Interpolation = Interpolation, Loop = LoopExport, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
+			var request = new MemeRequest { IncludeAudio = IncludeAudio, Effects = _effects.Clone(), VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Interpolation = Interpolation, Loop = LoopExport, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
 			request.Validate();
 			var result = await InvokeExportAsync(request, token).ConfigureAwait(true);
 			_download = result.Url;

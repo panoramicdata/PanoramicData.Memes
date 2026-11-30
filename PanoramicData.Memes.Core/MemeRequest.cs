@@ -3,6 +3,8 @@ namespace PanoramicData.Memes.Core;
 /// <summary>Clip, caption and output settings for GIF generation.</summary>
 public sealed class MemeRequest
 {
+	/// <summary>Gets or sets whether MP4 exports retain available source audio.</summary>
+	public bool IncludeAudio { get; set; }
 	/// <summary>Gets or sets black padding and fades in output frames.</summary>
 	public ClipEffects Effects { get; set; } = new();
 	/// <summary>Gets or sets video url.</summary>
@@ -14,7 +16,7 @@ public sealed class MemeRequest
 	/// <summary>Gets or sets width.</summary>
 	public int Width { get; set; } = 480;
 	/// <summary>Gets or sets frames per second.</summary>
-	public int FramesPerSecond { get; set; } = 15;
+	public double FramesPerSecond { get; set; } = 15;
 	/// <summary>Gets or sets how new output frames are generated.</summary>
 	public FrameInterpolation Interpolation { get; set; }
 	/// <summary>Gets or sets whether animated exports repeat.</summary>
@@ -61,14 +63,19 @@ public sealed class MemeRequest
 		{
 			throw new ArgumentException("Choose a supported export format.");
 		}
-		if (Width is < 64 or > 1920 || FramesPerSecond is < 1 or > 60)
+		if (!ValidOutputGeometry())
 		{
-			throw new ArgumentException("Choose a width from 64 to 1920 and a frame rate from 1 to 60.");
+			throw new ArgumentException("Choose a width from 64 to 8192 and a positive frame rate.");
 		}
 		if (!double.IsFinite(MaxSizeMegabytes) || MaxSizeMegabytes < 0)
 		{
 			throw new ArgumentException("The size target must be zero (unlimited) or a positive number.");
 		}
+	}
+
+	private bool ValidOutputGeometry()
+	{
+		return Width is >= 64 and <= 8192 && double.IsFinite(FramesPerSecond) && FramesPerSecond > 0;
 	}
 
 	private void ValidateCaption(Caption caption)
@@ -97,7 +104,7 @@ public enum MemeOutputFormat
 {
 	/// <summary>An animated GIF image.</summary>
 	Gif,
-	/// <summary>An H.264 MP4 video with available source audio.</summary>
+	/// <summary>An H.264 MP4 video with optional source audio.</summary>
 	Mp4,
 	/// <summary>An animated WebP image.</summary>
 	WebP,

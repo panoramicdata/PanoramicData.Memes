@@ -1,8 +1,5 @@
-import {
-	effectFilter,
-	audioEffectFilter,
-	outputFrameCount,
-} from "./clip-effects.js";
+import { effectFilter, outputFrameCount } from "./clip-effects.js";
+import { mp4AudioOptions } from "./mp4-audio.js";
 import { frameRateFilter } from "./frame-rate.js";
 import { companion, cancelCompanion } from "./companion.js";
 import { outputFormat } from "./formats.js";
@@ -199,7 +196,7 @@ async function fitMedia(ffmpeg, request, video, report) {
 	let width = encoderWidth(request.width, request.format);
 	let fps = request.framesPerSecond;
 	let attempts = 0;
-	while (width >= 64 && fps >= 1) {
+	while (width >= 64 && fps > 0) {
 		attempts++;
 		report(0, `Encoding attempt ${attempts}: ${width}px, ${fps}fps`);
 		const encoded = await encode(
@@ -231,7 +228,7 @@ async function fitMedia(ffmpeg, request, video, report) {
 			Math.max(64, Math.floor(width * 0.8)),
 			request.format,
 		);
-		fps = Math.max(1, Math.floor(fps * 0.8));
+		fps = Math.min(fps, Math.max(1, Math.floor(fps * 0.8)));
 	}
 }
 
@@ -320,18 +317,13 @@ async function encodeMp4(ffmpeg, request, width, fps) {
 		filter,
 		"-c:v",
 		"libx264",
-		"-af",
-		audioEffectFilter(request, fps),
+		...mp4AudioOptions(request, fps),
 		"-preset",
 		"ultrafast",
 		"-crf",
 		String(Math.round(40 - (request.quality ?? 85) * 0.3)),
 		"-pix_fmt",
 		"yuv420p",
-		"-c:a",
-		"aac",
-		"-b:a",
-		"128k",
 		"-movflags",
 		"+faststart",
 		"-y",

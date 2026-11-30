@@ -12,7 +12,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForWrites(state, count) {
 	for (
 		let attempt = 0;
-		attempt < 300 && state.writes.length < count;
+		attempt < 1000 && state.writes.length < count;
 		attempt++
 	)
 		await pause(10);
@@ -66,7 +66,7 @@ test("edits update the address bar with only the newest snapshot and preserve un
 		"live-one",
 		state.reference,
 	);
-	await pause(350);
+	await waitForWrites(state, 1);
 	assert.equal(state.writes.length, 1);
 	assert.deepEqual(JSON.parse(await readSharedProject(location.href)), {
 		name: "New",
@@ -80,7 +80,7 @@ test("reload resumes the owning tab session even when another session is globall
 	const state = surface();
 	await saveSession("owned-live", "Mine", '{"name":"Mine"}');
 	scheduleProjectLink('{"name":"Mine"}', "owned-live", state.reference);
-	await pause(350);
+	await waitForWrites(state, 1);
 	await saveSession("another-live", "Another", '{"name":"Another"}');
 	assert.equal(await readLinkedSession(), null);
 	state.navigation.type = "reload";
@@ -96,13 +96,19 @@ test("disposed updates do not change the address and oversize projects clear sta
 	await pause(250);
 	assert.equal(state.writes.length, 0);
 	scheduleProjectLink('{"name":"Valid"}', "live-one", state.reference);
-	await pause(350);
+	await waitForWrites(state, 1);
 	scheduleProjectLink(
 		JSON.stringify({ text: "x".repeat(2000000) }),
 		"live-one",
 		state.reference,
 	);
-	await pause(650);
+	for (
+		let attempt = 0;
+		attempt < 1000 &&
+		!state.calls.some((call) => call[0] === "ProjectLinkFailed");
+		attempt++
+	)
+		await pause(10);
 	assert.equal(await readSharedProject(location.href), null);
 	assert.ok(state.calls.some((call) => call[0] === "ProjectLinkFailed"));
 	disposeProjectLinkSync();
