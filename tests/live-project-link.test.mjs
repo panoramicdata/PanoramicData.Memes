@@ -9,6 +9,15 @@ import {
 import { readSharedProject } from "../PanoramicData.Memes/wwwroot/js/project-links.js";
 import { saveSession } from "../PanoramicData.Memes/wwwroot/js/storage.js";
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function waitForWrites(state, count) {
+	for (
+		let attempt = 0;
+		attempt < 300 && state.writes.length < count;
+		attempt++
+	)
+		await pause(10);
+	assert.equal(state.writes.length, count);
+}
 function surface() {
 	const values = new Map();
 	const writes = [];
@@ -136,10 +145,10 @@ test("reload retains ownership when a pending link update finishes after navigat
 	const state = surface();
 	await saveSession("reload-race", "Mine", '{"name":"Latest"}');
 	scheduleProjectLink('{"name":"Before"}', "reload-race", state.reference);
-	await pause(350);
+	await waitForWrites(state, 1);
 	const requestedUrl = location.href;
 	scheduleProjectLink('{"name":"Latest"}', "reload-race", state.reference);
-	await pause(650);
+	await waitForWrites(state, 2);
 	assert.notEqual(location.href, requestedUrl);
 	location.href = requestedUrl;
 	state.navigation.type = "reload";
