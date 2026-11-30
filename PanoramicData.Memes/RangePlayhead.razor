@@ -1,0 +1,8 @@
+@if (Fraction is { } fraction) { <span class="range-playhead" aria-hidden="true" style="@FormattableString.Invariant($"left:calc({fraction * 100:0.######}% + {Inset * (1 - 2 * fraction):0.######}px)")"></span> }
+@code {
+	[Parameter] public double? Position { get; set; }
+	[Parameter] public double Min { get; set; }
+	[Parameter] public double Max { get; set; }
+	[Parameter] public double Inset { get; set; } = 6;
+	private double? Fraction => Position is { } value && double.IsFinite(value) && value >= Min && value <= Max ? Max > Min ? (value - Min) / (Max - Min) : 0 : null;
+}

@@ -1,3 +1,8 @@
+import {
+	effectFilter,
+	audioEffectFilter,
+	outputFrameCount,
+} from "./clip-effects.js";
 import { frameRateFilter } from "./frame-rate.js";
 import { companion, cancelCompanion } from "./companion.js";
 import { outputFormat } from "./formats.js";
@@ -156,7 +161,16 @@ export async function renderWithEngine(ffmpeg, request, video, ass, report) {
 			notify(
 				Math.min(
 					99,
-					Math.max(0, time / 10000 / (request.end - request.start)),
+					Math.max(
+						0,
+						time /
+							10000 /
+							(outputFrameCount(
+								request,
+								request.framesPerSecond,
+							) /
+								request.framesPerSecond),
+					),
 				),
 				stage,
 			);
@@ -238,14 +252,14 @@ async function encode(ffmpeg, request, video, width, fps, report) {
 			fps,
 			report,
 		);
-	const filter = `scale=${width}:-1:flags=lanczos,${frameRateFilter(request, fps)},setsar=1,ass=captions.ass:fontsdir=.,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a`;
+	const filter = `scale=${width}:-1:flags=lanczos,${frameRateFilter(request, fps)},setsar=1,ass=captions.ass:fontsdir=.,${effectFilter(request, fps)},split[a][b];[a]palettegen=stats_mode=diff:reserve_transparent=0[p];[b][p]paletteuse=dither=sierra2_4a:alpha_threshold=0`;
 	const code = await ffmpeg.exec([
 		"-ss",
 		String(request.start),
-		"-i",
-		"source.mp4",
 		"-t",
 		String(request.end - request.start),
+		"-i",
+		"source.mp4",
 		"-filter_complex",
 		filter,
 		"-an",
@@ -272,14 +286,14 @@ async function encodeAnimation(ffmpeg, request, width, fps) {
 					String(request.loop === false ? 1 : 0),
 				]
 			: ["-f", "apng", "-plays", String(request.loop === false ? 1 : 0)];
-	const filter = `scale=${width}:-1:flags=lanczos,${frameRateFilter(request, fps)},setsar=1,ass=captions.ass:fontsdir=.`;
+	const filter = `scale=${width}:-1:flags=lanczos,${frameRateFilter(request, fps)},setsar=1,ass=captions.ass:fontsdir=.,${effectFilter(request, fps)}`;
 	const status = await ffmpeg.exec([
 		"-ss",
 		String(request.start),
-		"-i",
-		"source.mp4",
 		"-t",
 		String(request.end - request.start),
+		"-i",
+		"source.mp4",
 		"-vf",
 		filter,
 		"-an",
@@ -294,18 +308,20 @@ async function encodeAnimation(ffmpeg, request, width, fps) {
 }
 
 async function encodeMp4(ffmpeg, request, width, fps) {
-	const filter = `scale=${Math.floor(width / 2) * 2}:-2:flags=lanczos,${frameRateFilter(request, fps)},setsar=1,ass=captions.ass:fontsdir=.`;
+	const filter = `scale=${Math.floor(width / 2) * 2}:-2:flags=lanczos,${frameRateFilter(request, fps)},setsar=1,ass=captions.ass:fontsdir=.,${effectFilter(request, fps)}`;
 	const code = await ffmpeg.exec([
 		"-ss",
 		String(request.start),
-		"-i",
-		"source.mp4",
 		"-t",
 		String(request.end - request.start),
+		"-i",
+		"source.mp4",
 		"-vf",
 		filter,
 		"-c:v",
 		"libx264",
+		"-af",
+		audioEffectFilter(request, fps),
 		"-preset",
 		"ultrafast",
 		"-crf",

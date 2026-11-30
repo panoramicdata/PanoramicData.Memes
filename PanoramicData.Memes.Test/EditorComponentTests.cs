@@ -76,7 +76,7 @@ public sealed partial class EditorComponentTests
 	[Fact]
 	public async Task CaptionBoundariesAndOutputScrubbingUseClipRelativeVariableDurationFrames()
 	{
-		using var context = Context(false);
+		using var context = Context(false, fixture: new SourceFixture(CurrentFrame: new SourceFrame(1.12, 1.3)));
 		var editor = Load(context);
 		editor.WaitForElement(".change-video");
 		editor.Find("input[aria-label='Clip start seconds']").Change("1");
@@ -85,10 +85,10 @@ public sealed partial class EditorComponentTests
 		await editor.InvokeAsync(() => editor.Instance.SourceFramesReady(new SourceFrameMetadata("WboggjN_G-4", 1.4, 25, 0.04) { Frames = frames }));
 		editor.Find(".source-half #clip-range").Should().NotBeNull();
 		editor.Find(".source-half .timeline-heading").TextContent.Should().Contain("VIDEO FRAMES");
-		editor.Find("#output-scrubber").Input("3");
+		editor.Find("#output-scrubber").Input("5");
 		editor.WaitForAssertion(() => {
 			context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(1.12);
-			editor.Find(".output-timeline").TextContent.Should().Contain("00:00:00.120").And.Contain("frame 3 / 3");
+			editor.Find(".output-timeline").TextContent.Should().Contain("00:00:00.253").And.Contain("frame 5 / 7");
 		});
 		editor.Find(".caption-actions button").Click();
 		editor.Find("input[aria-label='Caption In frame number']").Change("2");
@@ -163,24 +163,6 @@ public sealed partial class EditorComponentTests
 		await WriteWorkspaceFixturesAsync(editor);
 	}
 
-	private static async Task WriteWorkspaceFixturesAsync(IRenderedComponent<Editor> editor)
-	{
-		var output = Environment.GetEnvironmentVariable("MEMES_RENDER_FIXTURES");
-		if (string.IsNullOrEmpty(output)) { return; }
-		Directory.CreateDirectory(output);
-		for (var index = 0; index < 6; index++) { editor.Find(".caption-actions button").Click(); }
-		await editor.InvokeAsync(() => editor.Instance.OutputPreviewReady());
-		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(12.04));
-		foreach (var size in new[] { (1920, 1080), (1366, 768), (390, 844), (320, 568), (740, 360) })
-		{
-			await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(size.Item2, size.Item1));
-			foreach (var mode in new[] { "projects", "source", "transcript", "output", "clip", "captions", "style", "export", "help" })
-			{
-			editor.Find(".workspace-modes .mode-" + mode).Click();
-			await File.WriteAllTextAsync(Path.Combine(output, size.Item1 + "-" + mode + ".html"), editor.Markup);
-			}
-		}
-	}
 
 	[Theory]
 	[InlineData(false)]
@@ -316,8 +298,8 @@ public sealed partial class EditorComponentTests
 		rows[1].TextContent.Should().Contain("64 px").And.Contain("Top");
 		rows[2].TextContent.Should().Contain("48 px").And.Contain("Bottom").And.Contain("YOUR CAPTION HERE");
 		editor.Find(".apply-all").Click();
-		editor.FindAll(".position-badge").Should().OnlyContain(badge => badge.TextContent == "Top");
-		editor.FindAll(".time-cell").Should().OnlyContain(cell => cell.TextContent.Contains("0.00") && cell.TextContent.Contains("5.00"));
+		editor.FindAll(".position-badge").Should().OnlyContain(badge => badge.TextContent == "Top center");
+		editor.FindAll(".time-cell").Should().OnlyContain(cell => cell.TextContent.Contains("0.00") && cell.TextContent.Contains("4.00"));
 	}
 
 	[Fact]
@@ -332,12 +314,12 @@ public sealed partial class EditorComponentTests
 		editor.WaitForAssertion(() => editor.Markup.Should().Contain("Defaults saved"));
 		var saved = (string)context.JSInterop.Invocations["saveCaptionDefaults"].Single().Arguments[0]!;
 		editor.Find(".caption-actions button").Click();
-		editor.Find(".position-badge").TextContent.Should().Be("Center");
+		editor.Find(".position-badge").TextContent.Should().Be("Middle center");
 		editor.Find(".caption-select small").TextContent.Should().Contain("72 px");
 		using var nextContext = Context(true, savedDefaults: saved);
 		var nextEditor = Load(nextContext);
 		nextEditor.WaitForElement(".source-copy").Click();
-		nextEditor.WaitForAssertion(() => nextEditor.Find(".position-badge").TextContent.Should().Be("Center"));
+		nextEditor.WaitForAssertion(() => nextEditor.Find(".position-badge").TextContent.Should().Be("Middle center"));
 		nextEditor.Find(".caption-select small").TextContent.Should().Contain("72 px");
 	}
 
@@ -427,7 +409,7 @@ public sealed partial class EditorComponentTests
 		editor.FindAll(".caption-table tbody tr").Should().ContainSingle();
 		editor.Find("#caption-text").Input("A new caption");
 		editor.Find(".caption-select span").TextContent.Should().Be("A NEW CAPTION");
-		editor.Find(".icon-button").Click();
+		editor.Find("button[aria-label='Remove caption']").Click();
 		editor.FindAll(".caption-table tbody tr").Should().BeEmpty();
 	}
 
@@ -473,7 +455,7 @@ public sealed partial class EditorComponentTests
 		return editor;
 	}
 
-	private sealed record SourceFixture(string? Transcript = null, double Duration = 101, MemeSessionSummary[]? Sessions = null, ExportVersion[]? Versions = null);
+	private sealed record SourceFixture(string? Transcript = null, double Duration = 101, MemeSessionSummary[]? Sessions = null, ExportVersion[]? Versions = null, SourceFrame? CurrentFrame = null, string? ProjectDefaults = null, string? SharedProject = null);
 
 	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null, Action? onPlayerLoad = null, SourceFixture? fixture = null)
 	{
@@ -485,11 +467,15 @@ public sealed partial class EditorComponentTests
 		module.SetupVoid("load", _ => { onPlayerLoad?.Invoke(); return true; }).SetVoidResult();
 		module.Setup<bool>("checkCompanion", _ => true).SetResult(installed);
 		module.Setup<string?>("getCaptionDefaults", _ => true).SetResult(savedDefaults);
+		module.Setup<string?>("getProjectDefaults", _ => true).SetResult(fixture.ProjectDefaults);
+		module.Setup<string?>("readSharedProject", _ => true).SetResult(fixture.SharedProject);
+		module.Setup<string>("createProjectLink", _ => true).SetResult("https://memes.panoramicdata.com/?project=gz1.example");
+		module.Setup<bool>("copyProjectLink", _ => true).SetResult(true);
 		module.Setup<SavedMemeSession?>("getActiveSession", _ => true).SetResult(savedSession);
 		module.Setup<MemeSessionSummary[]>("listSessions", _ => true).SetResult(fixture.Sessions ?? []);
 		module.Setup<ExportVersion[]>("listExports", _ => true).SetResult(fixture.Versions ?? []);
 		module.Setup<string>("openExportVersion", _ => true).SetResult("blob:saved-version");
-		module.Setup<SourceFrame>("currentFrame", _ => true).SetResult(new SourceFrame(12.04, 12.08));
+		module.Setup<SourceFrame>("currentFrame", _ => true).SetResult(fixture.CurrentFrame ?? new SourceFrame(12.04, 12.08));
 		module.Setup<PresetSample[]>("renderPresetSamples", _ => true).SetResult([new PresetSample("Small", "blob:small", 240, 12, 55, FrameInterpolation.None, MemeOutputFormat.Gif, 1200), new PresetSample("Balanced", "blob:preset", 480, 24, 80, FrameInterpolation.Blend, MemeOutputFormat.Gif, 2500), new PresetSample("High", "blob:high", 720, 60, 95, FrameInterpolation.Motion, MemeOutputFormat.Gif, 5000), new PresetSample("Current settings", "blob:current", 480, 15, 85, FrameInterpolation.None, MemeOutputFormat.Gif, 3000)]);
 		module.Setup<MediaDownload>("exportMedia", _ => true).SetResult(new MediaDownload("blob:test-download", 280000, 196, 7, 3));
 		module.Setup<VideoInfo>("getVideoInfo", _ => true).SetResult(new VideoInfo("WboggjN_G-4", "Video fixture", fixture.Duration, 480, 272, captioned ? [new CaptionTrack("en", "English", true)] : []));

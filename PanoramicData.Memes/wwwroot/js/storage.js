@@ -162,3 +162,10 @@ export function getCaptionDefaults() {
 export function saveCaptionDefaults(json) {
 	localStorage.setItem("panoramic-memes-caption-defaults", json);
 }
+
+export function getProjectDefaults() {
+ return localStorage.getItem("panoramic-memes-project-defaults");
+}
+export function saveProjectDefaults(json) {
+ localStorage.setItem("panoramic-memes-project-defaults",json);
+}

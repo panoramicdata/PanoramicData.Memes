@@ -38,8 +38,11 @@ public partial class Editor
 			throw new InvalidOperationException("Caption defaults could not be saved. Check that browser storage is enabled.", exception);
 		}
 		_appearance.CopyTo(_defaults);
+		await SaveGlobalCaptionStyleAsync().ConfigureAwait(true);
 		_message = "Defaults saved in this browser for new and imported captions.";
 	});
+
+	private void SelectedPlacementChanged() { _selected?.CopyTo(_appearance); }
 
 	private void ToggleCaption(Caption caption, ChangeEventArgs args)
 	{

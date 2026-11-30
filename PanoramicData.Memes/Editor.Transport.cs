@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 namespace PanoramicData.Memes;
@@ -33,17 +34,19 @@ public partial class Editor
 		_activePlaybackMode = ClipPlayback(scope) ? "clip" : "video";
 		return action switch {
 			"play" => TogglePlayback(scope),
-			"start" => SeekSourceAsync(ClipPlayback(scope) ? _range.Start : 0),
+			"start" => ClipPlayback(scope) && _effects.StartBlackFrames > 0 ? SeekPaddedFrameAsync(1) : SeekSourceAsync(ClipPlayback(scope) ? _range.Start : 0),
 			"end" => SeekTransportEndAsync(scope),
 			_ => StepPlaybackAsync(scope, action)
 		};
 	}
-	private Task SeekTransportEndAsync(string scope) => _timeline is null ? Task.CompletedTask : SeekSourceAsync(_timeline[ClipPlayback(scope) ? OutFrame : _timeline.Count].Start);
+	private Task SeekPaddedFrameAsync(int frame) => ScrubOutputAsync(new ChangeEventArgs { Value = frame.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+	private Task SeekTransportEndAsync(string scope) => ClipPlayback(scope) && _effects.EndBlackFrames > 0 ? SeekPaddedFrameAsync(PaddedFrameCount) : _timeline is null ? Task.CompletedTask : SeekSourceAsync(_timeline[ClipPlayback(scope) ? OutFrame : _timeline.Count].Start);
 	private Task StepPlaybackAsync(string scope, string action)
 	{
 		if (_timeline is null) { return Task.CompletedTask; }
 		var steps = new Dictionary<string, int>(StringComparer.Ordinal) { ["back-ten"] = -10, ["back"] = -1, ["forward"] = 1, ["forward-ten"] = 10 };
 		if (!steps.TryGetValue(action, out var step)) { return Task.CompletedTask; }
+		if (ClipPlayback(scope) && (_effects.StartBlackFrames > 0 || _effects.EndBlackFrames > 0)) { return SeekPaddedFrameAsync(Math.Clamp(PaddedOutputFrame + step, 1, PaddedFrameCount)); }
 		var first = ClipPlayback(scope) ? InFrame : 1;
 		var last = ClipPlayback(scope) ? OutFrame : _timeline.Count;
 		var frame = Math.Clamp(_timeline.Find(_sourceTime + 1e-7) + step, first, last);

@@ -3,6 +3,8 @@ namespace PanoramicData.Memes.Core;
 /// <summary>Portable editing state. Media bytes and credentials are never included.</summary>
 public sealed class MemeProject
 {
+	/// <summary>Gets or sets black padding and fades in output frames.</summary>
+	public ClipEffects Effects { get; set; } = new();
 	private static readonly HashSet<string> WorkspaceModes = ["source", "output", "clip", "captions", "style", "export", "transcript", "help", "projects"];
 	/// <summary>Gets or sets the selected inclusive clip boundary.</summary>
 	public string SelectedClipHandle { get; set; } = "in";
@@ -25,6 +27,8 @@ public sealed class MemeProject
 	public List<Caption> Captions { get; set; } = [];
 	/// <summary>Gets or sets defaults used for future captions in this session.</summary>
 	public CaptionAppearance Defaults { get; set; } = new();
+	/// <summary>Gets or sets the default duration in seconds for newly added captions.</summary>
+	public double CaptionDurationSeconds { get; set; } = 4;
 	/// <summary>Gets or sets the current appearance controls, including unapplied edits.</summary>
 	public CaptionAppearance Appearance { get; set; } = new();
 	/// <summary>Gets or sets captions selected for bulk styling.</summary>
@@ -55,6 +59,8 @@ public sealed class MemeProject
 	/// <summary>Checks portable state before restoring it, while allowing unfinished caption text and timing edits.</summary>
 	public void Validate()
 	{
+		ArgumentNullException.ThrowIfNull(Effects);
+		Effects.Validate();
 		if (SchemaVersion != 1)
 		{
 			throw new ArgumentException("This project uses an unsupported schema version.");
@@ -65,6 +71,7 @@ public sealed class MemeProject
 		ArgumentNullException.ThrowIfNull(Appearance);
 		ArgumentNullException.ThrowIfNull(SelectedCaptionIds);
 		Defaults.Validate();
+		ValidateCaptionDuration();
 		if (!Enum.IsDefined(Format) || !Enum.IsDefined(Interpolation) || !double.IsFinite(MaxSizeMegabytes))
 		{
 			throw new ArgumentException("The project has invalid output settings.");
@@ -73,6 +80,14 @@ public sealed class MemeProject
 		ValidateSource();
 		ValidateVideo();
 		ValidateCaptions();
+	}
+
+	private void ValidateCaptionDuration()
+	{
+		if (!double.IsFinite(CaptionDurationSeconds) || CaptionDurationSeconds <= 0 || CaptionDurationSeconds > 30)
+		{
+			throw new ArgumentException("Choose a new-caption duration greater than zero and at most 30 seconds.");
+		}
 	}
 
 	private void ValidateWorkspace()

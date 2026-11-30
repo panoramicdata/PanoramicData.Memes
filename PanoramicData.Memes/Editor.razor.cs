@@ -71,8 +71,10 @@ public partial class Editor
 				_reference = DotNetObjectReference.Create(this);
 				await InvokeBrowserAsync("initialise", _reference).ConfigureAwait(true);
 				await LoadCaptionDefaultsAsync().ConfigureAwait(true);
+				await LoadProjectDefaultsAsync().ConfigureAwait(true);
 				await CheckCompanionAsync().ConfigureAwait(true);
 				await InitialiseSessionsAsync().ConfigureAwait(true);
+				await ImportSharedProjectAsync().ConfigureAwait(true);
 				StateHasChanged();
 			}
 			catch (JSException exception)
@@ -85,6 +87,7 @@ public partial class Editor
 		else
 		{
 			await LoadPendingPlayerAsync().ConfigureAwait(true);
+			await InvokeBrowserAsync("setClipEffects", _effects, FramesPerSecond).ConfigureAwait(true);
 			await SaveCurrentSessionAsync().ConfigureAwait(true);
 		}
 	}
@@ -117,6 +120,7 @@ public partial class Editor
 			{
 				await SaveCurrentSessionAsync(true).ConfigureAwait(true);
 				_sessionId = Guid.NewGuid();
+				ApplyNewProjectDefaults();
 			}
 			_awaitingLocalFile = false;
 			_video = video;
@@ -147,17 +151,25 @@ public partial class Editor
 		}).ConfigureAwait(true);
 	}
 
-	private Task AddCaptionAsync()
+	private bool CanAddCaptionAt(double sourceTime) => double.IsFinite(sourceTime) && sourceTime >= _range.Start && sourceTime < _range.End;
+
+	private async Task AddCaptionAsync()
 	{
-		if (_busy || _video is null)
+		if (_busy || _video is null) { return; }
+		try
 		{
-			return Task.CompletedTask;
+			var sourceTime = _sourceTime;
+			if (_timeline is not null && _module is not null) { sourceTime = (await _module.InvokeAsync<SourceFrame>("currentFrame").ConfigureAwait(true)).Start; }
+			if (!CanAddCaptionAt(sourceTime)) { throw new ArgumentException("Move the playhead inside the selected clip to add a caption."); }
+			ValidateCaptionDuration();
+			var start = sourceTime - _range.Start;
+			_selected = new Caption { Text = "Your caption here", Start = start, End = Math.Min(Duration, start + CaptionDurationSeconds) };
+			_defaults.CopyTo(_selected);
+			_captions.Add(_selected);
+			_workspaceMode = "captions";
+			await SelectAsync(_selected).ConfigureAwait(true);
 		}
-		_selected = new Caption { Text = "Your caption here", Start = 0, End = Duration };
-		_defaults.CopyTo(_selected);
-		_captions.Add(_selected);
-		_workspaceMode = "captions";
-		return SelectAsync(_selected);
+		catch (Exception exception) when (exception is JSException or ArgumentException) { await BrowserError(exception.Message).ConfigureAwait(true); }
 	}
 
 	/// <summary>Loads a local video selected through the browser file picker.</summary>
@@ -183,6 +195,7 @@ public partial class Editor
 		{
 			await SaveCurrentSessionAsync(true).ConfigureAwait(true);
 			_sessionId = Guid.NewGuid();
+			ApplyNewProjectDefaults();
 		}
 		_video = video;
 		_sessionName = video.Title;
@@ -228,6 +241,8 @@ public partial class Editor
 		_selectedIds.Add(caption.Id);
 		caption.CopyTo(_appearance);
 		_playhead = caption.Start;
+		_sourceTime = _range.Start + caption.Start;
+		_inClip = true;
 		if (_module is not null)
 		{
 			await InvokeBrowserAsync("seek", _range.Start + caption.Start).ConfigureAwait(true);
@@ -312,6 +327,7 @@ public partial class Editor
 
 	private Task UpdatePlaybackAsync(double seconds, bool playing)
 	{
+		_paddingPosition = null;
 		_sourceTime = seconds;
 		_sourceIsPlaying = playing;
 		_inClip = double.IsFinite(seconds) && seconds >= _range.Start && seconds < _range.End;
@@ -354,7 +370,7 @@ public partial class Editor
 			_download = null;
 			_renderPercent = null;
 			_renderStage = "Preparing export";
-			var request = new MemeRequest { VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Interpolation = Interpolation, Loop = LoopExport, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
+			var request = new MemeRequest { Effects = _effects.Clone(), VideoUrl = _loadedUrl, Start = _range.Start, End = _range.End, Width = OutputWidth, FramesPerSecond = FramesPerSecond, Interpolation = Interpolation, Loop = LoopExport, Format = OutputFormat, Quality = OutputQuality, MaxSizeMegabytes = MaxSizeMegabytes, Captions = _captions };
 			request.Validate();
 			var result = await InvokeExportAsync(request, token).ConfigureAwait(true);
 			_download = result.Url;
@@ -475,7 +491,9 @@ public partial class Editor
 		var shadow = caption.DropShadow ? FormattableString.Invariant($"{caption.ShadowDepth / 4.8:0.##}cqw {caption.ShadowDepth / 4.8:0.##}cqw {caption.ShadowBlur / 4.8:0.##}cqw rgb(0 0 0 / {caption.ShadowOpacity}%)") : "none";
 		var outline = caption.Outline ? FormattableString.Invariant($"{caption.OutlineWidth / 4.8:0.##}cqw #000") : "0 transparent";
 		var guide = ShowGuides ? "1px dashed #c4f366" : "none";
-		return FormattableString.Invariant($"font-size:{caption.FontSize / 4.8:0.##}cqw;text-shadow:{shadow};-webkit-text-stroke:{outline};outline:{guide}");
+		var layout = CaptionGeometry.Measure(caption, 480, 480.0 * (_video?.Height ?? 270) / (_video?.Width ?? 480));
+		var alignment = layout.HorizontalAnchor switch { 0 => "left", 1 => "right", _ => "center" };
+		return FormattableString.Invariant($"font-size:{caption.FontSize / 4.8:0.##}cqw;text-shadow:{shadow};-webkit-text-stroke:{outline};outline:{guide};left:{layout.X / 4.8:0.####}cqw;top:{layout.Y / 4.8:0.####}cqw;bottom:auto;width:{layout.Width / 4.8:0.####}cqw;transform:translate(-{layout.HorizontalAnchor * 100:0.##}%,-{layout.VerticalAnchor * 100:0.##}%);text-align:{alignment}");
 	}
 
 	private static string Time(double seconds) => seconds.ToString("0.00", CultureInfo.InvariantCulture);

@@ -71,6 +71,7 @@ test("real WebAssembly GIF encoding respects two size targets across repeated wo
 	await verifyAdditionalFormats(core);
 	await verifySingleFrame(core);
 	await verifyLoopMetadata(core);
+	await verifyEffectFrames(core);
 });
 
 async function verifyAdditionalFormats(core) {
@@ -249,4 +250,115 @@ async function assertRepeatMetadata(bytes, format, loop) {
 			duration: 1,
 			loopCount: loop ? 0 : 1,
 		});
+}
+
+async function verifyEffectFrames(core) {
+	core.reset();
+	assert.equal(
+		core.exec(
+			"-f",
+			"lavfi",
+			"-i",
+			"color=white:size=160x90:rate=5",
+			"-t",
+			"1",
+			"-c:v",
+			"libx264",
+			"-pix_fmt",
+			"yuv420p",
+			"-y",
+			"white.mp4",
+		),
+		0,
+	);
+	const source = core.FS.readFile("white.mp4");
+	localSource(
+		{ arrayBuffer: async () => source.slice().buffer },
+		"effect-source",
+	);
+	const request = {
+		start: 0,
+		end: 1,
+		width: 160,
+		framesPerSecond: 5,
+		maxSizeMegabytes: 0,
+		quality: 100,
+		effects: {
+			startBlackFrames: 2,
+			fadeInFrames: 2,
+			fadeOutFrames: 2,
+			endBlackFrames: 2,
+		},
+	};
+	for (const format of [0, 1, 3, 4]) {
+		const result = await renderWithEngine(
+			adapter(core),
+			{ ...request, format },
+			{ id: "effect-source", width: 160, height: 90 },
+			subtitles.replace("SIZE TARGET TEST", ""),
+		);
+		const bytes = new Uint8Array(await result.blob.arrayBuffer());
+		if (format === 4) {
+			await verifyJxl(bytes, {
+				frames: 9,
+				width: 160,
+				height: 90,
+				duration: 1.8,
+				loopCount: 0,
+			});
+			continue;
+		}
+		core.FS.writeFile("effect-output", bytes);
+		core.reset();
+		assert.equal(
+			core.exec(
+				"-i",
+				"effect-output",
+				"-an",
+				"-vsync",
+				"0",
+				"-f",
+				"rawvideo",
+				"-pix_fmt",
+				"rgb24",
+				"-y",
+				"effect.rgb",
+			),
+			0,
+		);
+		const pixels = core.FS.readFile("effect.rgb");
+		const frameSize = 160 * 90 * 3;
+		assert.equal(
+			pixels.length / frameSize,
+			9,
+			"padding retained for format " + format,
+		);
+		for (const frame of [0, 1, 2, 6, 7, 8])
+			assert.ok(
+				pixels[frame * frameSize + 100] < 10,
+				"black frame " +
+					frame +
+					" format " +
+					format +
+					" samples=" +
+					Array.from(
+						{ length: 9 },
+						(_, index) => pixels[index * frameSize + 100],
+					).join(","),
+			);
+		assert.ok(
+			pixels[4 * frameSize + 100] > 240,
+			"middle frame stays white",
+		);
+		assert.ok(
+			pixels[3 * frameSize + 100] > 80 &&
+				pixels[3 * frameSize + 100] < 180,
+			"fade-in frame is intermediate",
+		);
+		assert.ok(
+			pixels[5 * frameSize + 100] > 80 &&
+				pixels[5 * frameSize + 100] < 180,
+			"fade-out frame is intermediate",
+		);
+	}
 }

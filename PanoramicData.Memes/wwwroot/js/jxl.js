@@ -1,3 +1,5 @@
+import { paddedRgba } from "./jxl-padding.js";
+import { outputFrameCount } from "./clip-effects.js";
 import { frameRateFilter } from "./frame-rate.js";
 let worker;
 let sequence = 0;
@@ -53,7 +55,7 @@ export async function encodeJxl(ffmpeg, request, width, height, fps, report) {
 }
 
 async function encodeFrames(ffmpeg, request, width, height, fps, report) {
-	const total = Math.ceil((request.end - request.start) * fps);
+	const total = outputFrameCount(request, fps);
 	const frameBytes = width * height * 4;
 	const batchSize = Math.max(
 		1,
@@ -61,14 +63,23 @@ async function encodeFrames(ffmpeg, request, width, height, fps, report) {
 	);
 	for (let first = 0; first < total; first += batchSize) {
 		const count = Math.min(batchSize, total - first);
-		const bytes = await extractFrames(
-			ffmpeg,
+		const bytes = await paddedRgba(
 			request,
 			width,
 			height,
 			fps,
 			first,
 			count,
+			(sourceFirst, sourceCount) =>
+				extractFrames(
+					ffmpeg,
+					request,
+					width,
+					height,
+					fps,
+					sourceFirst,
+					sourceCount,
+				),
 		);
 		if (bytes.byteLength !== count * frameBytes)
 			throw new Error(
@@ -81,7 +92,7 @@ async function encodeFrames(ffmpeg, request, width, height, fps, report) {
 				count,
 				total,
 				frameBytes,
-				duration: (request.end - request.start) * fps,
+				duration: total,
 			},
 			report,
 		);

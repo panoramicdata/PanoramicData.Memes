@@ -59,6 +59,7 @@ public sealed partial class EditorComponentTests
 		await editor.InvokeAsync(() => editor.Instance.SourceFramesReady(new SourceFrameMetadata("WboggjN_G-4", 101, 25, 0.04)));
 		editor.Find(".mark-in").Click();
 		editor.Find(".mark-out").Click();
+		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(12.04));
 		editor.Find(".caption-actions button").Click();
 		await editor.InvokeAsync(() => editor.Instance.OutputPreviewReady());
 		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(12.04));

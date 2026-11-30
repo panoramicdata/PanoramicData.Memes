@@ -1,5 +1,20 @@
-import { followCaptionLists } from "./caption-follow.js";
-import { playbackShortcut } from "./playback-keys.js";
+import { initialiseRanges, disposeRanges } from "./editor-ranges.js";
+import { installFilePicker } from "./editor-file-picker.js";
+import {
+	clearPadding,
+	paddingActive,
+	setPadding,
+	paddingState,
+	pausePadding,
+	resumePadding,
+} from "./padding-preview.js";
+import { effectCounts } from "./clip-effects.js";
+export {
+	createProjectLink,
+	readSharedProject,
+	clearProjectLink,
+	copyProjectLink,
+} from "./project-links.js";
 import { persistExport, releaseExportDownload } from "./export-history.js";
 export { openExportVersion } from "./export-history.js";
 import {
@@ -11,11 +26,6 @@ import {
 	disposeWorkspace,
 	fitPreviews,
 } from "./workspace.js";
-import {
-	timelineKey,
-	markShortcut,
-	ignoreTimelineKey,
-} from "./timeline-keys.js";
 import { syncPreview, finalClipFrame, completionPosition } from "./preview.js";
 import { frameAt } from "./frames.js";
 import { createYouTubePlayer, youtubePosition } from "./youtube.js";
@@ -29,6 +39,8 @@ export {
 	deleteSession,
 	getCaptionDefaults,
 	saveCaptionDefaults,
+	getProjectDefaults,
+	saveProjectDefaults,
 	downloadProject,
 } from "./storage.js";
 
@@ -39,6 +51,8 @@ import {
 	previewSource,
 	probeSource,
 } from "./encoder.js";
+let clipEffects = {};
+let effectFps = 15;
 let player;
 let timer;
 let reference;
@@ -48,8 +62,6 @@ let rangeEnd = 5;
 let looping = false;
 let repeatPreview = false;
 let completionSeek;
-let resizeObserver;
-let mutationObserver;
 let localVideo;
 let localUrl;
 let fileChangeHandler;
@@ -57,130 +69,13 @@ let outputVideo;
 let previewUrl;
 let sourceGeneration = 0;
 let sourceFrames;
-let keyHandler;
-let handleSelection;
-let timelineScope = "video";
-let playbackScope = "source";
 
 export function initialise(dotnet) {
 	reference = dotnet;
 	outputVideo = document.getElementById("output-player");
 	initialiseWorkspace(dotnet);
-	installMarkShortcuts();
-	installFilePicker();
-	observeRanges();
-	handleSelection = (event) => {
-		const transport = event.target.closest?.("[data-playback]");
-		if (transport) playbackScope = transport.dataset.playback;
-		const scope = event.target.closest?.("[data-timeline]");
-		if (scope) timelineScope = scope.dataset.timeline;
-		const handle = event.target.closest?.(
-			"#clip-range .handle, #caption-range .handle",
-		);
-		if (handle) {
-			handle.focus({ preventScroll: true });
-			reference.invokeMethodAsync(
-				timelineScope === "caption"
-					? "SelectCaptionHandle"
-					: "SelectClipHandle",
-				handle.classList.contains("start") ? "in" : "out",
-			);
-		}
-	};
-	document.addEventListener("pointerdown", handleSelection, true);
-	document.addEventListener("focusin", handleSelection);
-}
-
-function installMarkShortcuts() {
-	keyHandler = (event) => {
-		if (ignoreTimelineKey(event)) return;
-		if (playbackShortcut(event, reference, playbackScope)) return;
-		if (timelineKey(event, reference, timelineScope)) return;
-		const operation = markShortcut(event.key, timelineScope);
-		if (!operation) return;
-		event.preventDefault();
-		reference
-			?.invokeMethodAsync(operation)
-			.catch(() => clearInterval(timer));
-	};
-	document.addEventListener("keydown", keyHandler);
-}
-
-function installFilePicker() {
-	fileChangeHandler = (event) => {
-		if (event.target.id === "project-import" && event.target.files?.[0]) {
-			event.target.files[0]
-				.text()
-				.then((json) => {
-					event.target.value = "";
-					return reference.invokeMethodAsync("ImportProject", json);
-				})
-				.catch((error) =>
-					reference.invokeMethodAsync("BrowserError", error.message),
-				);
-			return;
-		}
-		openLocalFile(event).catch((error) =>
-			reference.invokeMethodAsync("BrowserError", error.message),
-		);
-	};
-	document.addEventListener("change", fileChangeHandler);
-}
-
-function observeRanges() {
-	resizeObserver = new ResizeObserver((entries) => {
-		for (const entry of entries) {
-			const kind = entry.target.id === "clip-range" ? "clip" : "caption";
-			reference?.invokeMethodAsync(
-				"RangeWidthChanged",
-				kind,
-				Math.max(100, entry.contentRect.width),
-			);
-		}
-	});
-	const observe = () => {
-		followCaptionLists();
-		for (const id of ["clip-range", "caption-range"]) {
-			const element = document.getElementById(id);
-			if (element && !element.dataset.observed) {
-				element.dataset.observed = "true";
-				resizeObserver.observe(element);
-			}
-			if (element) decorateHandles(element);
-		}
-	};
-	mutationObserver = new MutationObserver(observe);
-	mutationObserver.observe(document.getElementById("app"), {
-		childList: true,
-		subtree: true,
-		attributes: true,
-		attributeFilter: [
-			"data-in",
-			"data-out",
-			"data-max",
-			"data-current",
-			"data-follow",
-		],
-	});
-	observe();
-}
-
-function decorateHandles(element) {
-	for (const handle of element.querySelectorAll(".handle")) {
-		const start = handle.classList.contains("start");
-		handle.setAttribute("tabindex", "0");
-		handle.setAttribute("role", "slider");
-		handle.setAttribute(
-			"aria-label",
-			start ? "In frame" : "Out frame inclusive",
-		);
-		handle.setAttribute("aria-valuemin", element.dataset.min ?? "0");
-		handle.setAttribute("aria-valuemax", element.dataset.max ?? "30");
-		handle.setAttribute(
-			"aria-valuenow",
-			(start ? element.dataset.in : element.dataset.out) ?? "1",
-		);
-	}
+	initialiseRanges(dotnet, () => clearInterval(timer));
+	fileChangeHandler = installFilePicker(reference, openLocalFile);
 }
 
 async function openLocalFile(event) {
@@ -346,6 +241,7 @@ export function currentFrame() {
 }
 
 export function markRange(start, end) {
+	clearPadding();
 	completionSeek = undefined;
 	rangeStart = start;
 	rangeEnd = end;
@@ -365,12 +261,24 @@ function finishPreview() {
 }
 
 function endPreview() {
+	if ((clipEffects.endBlackFrames ?? 0) > 0) {
+		seek(finalClipFrame(sourceFrames, rangeStart, rangeEnd));
+		pauseSource();
+		looping = true;
+		setPadding(
+			rangeEnd - rangeStart,
+			true,
+			rangeEnd - rangeStart + clipEffects.endBlackFrames / effectFps,
+		);
+		return rangeEnd;
+	}
 	if (!repeatPreview) return finishPreview();
 	preview(rangeStart, rangeEnd, true);
 	return rangeStart;
 }
 
 export function playSource() {
+	clearPadding();
 	looping = false;
 	completionSeek = undefined;
 	return resumeSource();
@@ -379,6 +287,16 @@ function resumeSource() {
 	return localVideo ? localVideo.play() : player?.playVideo?.();
 }
 export function playPreview(start, end, repeat = false) {
+	if (paddingActive()) {
+		if (paddingState().done) {
+			clearPadding();
+			return preview(start, end, repeat);
+		}
+		repeatPreview = repeat;
+		looping = true;
+		resumePadding();
+		return;
+	}
 	const time = localVideo
 		? localVideo.currentTime
 		: youtubePosition(player, cuedStart);
@@ -392,6 +310,7 @@ export function playPreview(start, end, repeat = false) {
 }
 
 function tick() {
+	if (tickPadding()) return;
 	const actual = localVideo
 		? localVideo.currentTime
 		: youtubePosition(player, cuedStart);
@@ -420,6 +339,7 @@ export function range(start, end) {
 }
 
 export function pauseSource() {
+	pausePadding();
 	looping = false;
 	localVideo?.pause();
 	player?.pauseVideo?.();
@@ -427,6 +347,7 @@ export function pauseSource() {
 }
 
 export function resetSource() {
+	clearPadding();
 	releasePresetSamples();
 	completionSeek = undefined;
 	sourceFrames = undefined;
@@ -454,6 +375,7 @@ export function resetSource() {
 }
 
 export function seek(seconds) {
+	clearPadding();
 	completionSeek = undefined;
 	looping = false;
 	cuedStart = seconds;
@@ -467,6 +389,15 @@ export function seek(seconds) {
 }
 
 export function preview(start, end, repeat = false) {
+	if ((clipEffects.startBlackFrames ?? 0) > 0) {
+		seek(start);
+		rangeStart = start;
+		rangeEnd = end;
+		repeatPreview = repeat;
+		looping = true;
+		setPadding(-clipEffects.startBlackFrames / effectFps, true, 0);
+		return;
+	}
 	repeatPreview = repeat;
 	completionSeek = undefined;
 	cuedStart = start;
@@ -494,21 +425,17 @@ export function cancel() {
 }
 
 export function dispose() {
+	disposeRanges();
 	releasePresetSamples();
 	disposeWorkspace();
 	sourceGeneration++;
 	disposeEncoding();
 	document.removeEventListener("change", fileChangeHandler);
-	document.removeEventListener("keydown", keyHandler);
-	document.removeEventListener("pointerdown", handleSelection, true);
-	document.removeEventListener("focusin", handleSelection);
 	localVideo?.pause();
 	outputVideo?.pause();
 	outputVideo?.removeAttribute("src");
 	if (previewUrl) URL.revokeObjectURL(previewUrl);
 	if (localUrl) URL.revokeObjectURL(localUrl);
-	resizeObserver?.disconnect();
-	mutationObserver?.disconnect();
 	clearInterval(timer);
 	player?.destroy();
 	player = undefined;
@@ -526,4 +453,66 @@ export function renderPresetSamples(presets, video) {
 			.invokeMethodAsync("RenderProgress", percent, stage)
 			.catch(() => cancelEncoding()),
 	);
+}
+
+export function setClipEffects(effects, fps) {
+	effectCounts({ effects });
+	clipEffects = effects;
+	effectFps = fps;
+}
+export function seekClipOutput(relative) {
+	if (relative >= 0 && relative < rangeEnd - rangeStart) {
+		seek(rangeStart + relative);
+		tick();
+		return;
+	}
+	pauseSource();
+	const position = Math.max(
+		-clipEffects.startBlackFrames / effectFps,
+		Math.min(
+			rangeEnd -
+				rangeStart +
+				clipEffects.endBlackFrames / effectFps -
+				1 / effectFps,
+			relative,
+		),
+	);
+	setPadding(
+		position,
+		false,
+		position < 0
+			? 0
+			: rangeEnd - rangeStart + clipEffects.endBlackFrames / effectFps,
+	);
+	tickPadding();
+}
+function tickPadding() {
+	const state = paddingState();
+	if (!state) return false;
+	if (state.done && state.playing && state.position <= 0) {
+		seek(rangeStart);
+		looping = true;
+		resumeSource();
+		return false;
+	}
+	if (state.done && state.playing) completePadding();
+	syncPreview(outputVideo, -1, rangeStart, rangeEnd, false);
+	reference
+		?.invokeMethodAsync(
+			"ClipPaddingChanged",
+			state.position,
+			state.playing && !state.done,
+		)
+		.catch(() => clearPadding());
+	return true;
+}
+
+function completePadding() {
+	if (repeatPreview) {
+		clearPadding();
+		preview(rangeStart, rangeEnd, true);
+	} else {
+		pausePadding();
+		looping = false;
+	}
 }

@@ -27,10 +27,24 @@ public partial class Editor
 
 	private async Task ScrubOutputAsync(ChangeEventArgs args)
 	{
-		if (_timeline is null || _busy || !int.TryParse(args.Value?.ToString(), CultureInfo.InvariantCulture, out var frame)) { return; }
-		var source = _timeline[InFrame + Math.Clamp(frame, 1, ClipFrameCount) - 1].Start;
-		await InvokeBrowserAsync("seek", source).ConfigureAwait(true);
-		await PlaybackChanged(source).ConfigureAwait(true);
+		if (_busy || !int.TryParse(args.Value?.ToString(), CultureInfo.InvariantCulture, out var frame)) { return; }
+		var relativeFrame = Math.Clamp(frame, 1, PaddedFrameCount) - _effects.StartBlackFrames;
+		var contentFrames = _timeline is null ? RenderFrameCount : ClipFrameCount;
+		if (relativeFrame >= 1 && relativeFrame <= contentFrames)
+		{
+			await SeekSourceAsync(ContentFrameTime(relativeFrame)).ConfigureAwait(true);
+			return;
+		}
+		await SeekPaddingFrameAsync(relativeFrame, contentFrames).ConfigureAwait(true);
+	}
+	private double ContentFrameTime(int frame) => _timeline is null ? _range.Start + (frame - 1) / (double)FramesPerSecond : _timeline[InFrame + frame - 1].Start;
+	private async Task SeekPaddingFrameAsync(int relativeFrame, int contentFrames)
+	{
+		var position = relativeFrame < 1 ? (relativeFrame - 1) / (double)FramesPerSecond : Duration + (relativeFrame - contentFrames - 1) / (double)FramesPerSecond;
+		_sourceTime = ContentFrameTime(relativeFrame < 1 ? 1 : contentFrames);
+		await InvokeBrowserAsync("seek", _sourceTime).ConfigureAwait(true);
+		await InvokeBrowserAsync("seekClipOutput", position).ConfigureAwait(true);
+		await ClipPaddingChanged(position, false).ConfigureAwait(true);
 	}
 
 	/// <summary>Selects the active inclusive caption boundary.</summary>

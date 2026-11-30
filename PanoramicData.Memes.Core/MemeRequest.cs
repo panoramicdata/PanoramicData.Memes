@@ -3,6 +3,8 @@ namespace PanoramicData.Memes.Core;
 /// <summary>Clip, caption and output settings for GIF generation.</summary>
 public sealed class MemeRequest
 {
+	/// <summary>Gets or sets black padding and fades in output frames.</summary>
+	public ClipEffects Effects { get; set; } = new();
 	/// <summary>Gets or sets video url.</summary>
 	public string VideoUrl { get; set; } = string.Empty;
 	/// <summary>Gets or sets start.</summary>
@@ -29,6 +31,8 @@ public sealed class MemeRequest
 	/// <summary>Validates the clip, output settings and caption intervals.</summary>
 	public void Validate()
 	{
+		ArgumentNullException.ThrowIfNull(Effects);
+		Effects.Validate();
 		if (!string.IsNullOrEmpty(VideoUrl))
 		{
 			_ = YouTubeUrl.GetVideoId(VideoUrl);

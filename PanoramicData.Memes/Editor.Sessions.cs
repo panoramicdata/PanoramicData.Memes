@@ -17,7 +17,7 @@ public partial class Editor
 			await _module!.InvokeVoidAsync("deleteSession", id).ConfigureAwait(true);
 			if (_sessionId == id)
 			{
-				await RestoreSessionAsync(Guid.NewGuid(), JsonSerializer.Serialize(new MemeProject(), ProjectJson)).ConfigureAwait(true);
+				await RestoreSessionAsync(Guid.NewGuid(), JsonSerializer.Serialize(NewProjectWithDefaults(), ProjectJson)).ConfigureAwait(true);
 				_sessionExists = false;
 				_workspaceMode = "projects";
 			}

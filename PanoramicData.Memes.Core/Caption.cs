@@ -23,5 +23,19 @@ public enum CaptionPosition
 	/// <summary>Centred vertically and horizontally.</summary>
 	Center,
 	/// <summary>Bottom edge, centred horizontally.</summary>
-	Bottom
+	Bottom,
+	/// <summary>Top left.</summary>
+	TopLeft,
+	/// <summary>Top right.</summary>
+	TopRight,
+	/// <summary>Middle left.</summary>
+	MiddleLeft,
+	/// <summary>Middle right.</summary>
+	MiddleRight,
+	/// <summary>Bottom left.</summary>
+	BottomLeft,
+	/// <summary>Bottom right.</summary>
+	BottomRight,
+	/// <summary>Custom coordinates with an explicit anchor.</summary>
+	Custom
 }
