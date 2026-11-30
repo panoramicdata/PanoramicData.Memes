@@ -4,12 +4,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export function captionDragValue(start, kind, dx, dy) {
 	const padding = start.padding / 100;
 	const span = 1 - 2 * padding;
-	if (kind === "anchor")
-		return {
-			x: clamp(start.x + dx / span, 0, 100),
-			y: clamp(start.y + dy / span, 0, 100),
-			width: start.width,
-		};
+	if (kind === "anchor") return anchorValue(start, dx, dy);
 	const direction = kind === "left" ? -1 : 1;
 	const width = clamp(start.width + (direction * dx) / span, 1, 100);
 	const left = start.x - start.horizontal * start.width;
@@ -143,4 +138,14 @@ export function positionCaptionHandles() {
 				"px";
 		}
 	}
+}
+
+function anchorValue(start, dx, dy) {
+	const span = 1 - (2 * start.padding) / 100;
+	const value = {
+		x: clamp(start.x + dx / span, 0, 100),
+		y: clamp(start.y + dy / span, 0, 100),
+		width: start.width,
+	};
+	return value;
 }

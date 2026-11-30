@@ -101,7 +101,7 @@ export function shortcutHintKey(event) {
 		return true;
 	}
 	if (sequence === undefined) return false;
-	if (/^[0-9]$/.test(event.key)) sequence += event.key;
+	if (/^\d$/.test(event.key)) sequence += event.key;
 	else if (event.key === "Enter") activate();
 	else {
 		sequence = undefined;
@@ -134,13 +134,13 @@ function ignoreHintKey(event) {
 
 function knownLabel(element) {
 	const action = [...element.classList].find((name) =>
-		/^(source|output)-(start|end|back-ten|forward-ten|back|forward|play)$/.test(
+		/^(?:source|output)-(?:start|end|back-ten|forward-ten|back|forward|play)$/.test(
 			name,
 		),
 	);
 	if (action) {
 		const prefix = action.startsWith("source-") ? "Shift+" : "";
-		const key = action.replace(/^(source|output)-/, "");
+		const key = action.replace(/^(?:source|output)-/, "");
 		return (
 			prefix +
 			{

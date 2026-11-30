@@ -64,11 +64,7 @@ function installMarkShortcuts() {
 			return;
 		const scope = event.shiftKey ? "video" : "caption";
 		if (timelineKey(event, reference, scope)) return;
-		if (event.altKey) return;
-		const operation = markShortcut(event.key, scope);
-		if (!operation) return;
-		event.preventDefault();
-		reference?.invokeMethodAsync(operation).catch(onError);
+		invokeMark(event, scope);
 	};
 	document.addEventListener("keydown", keyHandler);
 }
@@ -127,4 +123,18 @@ export function disposeRanges() {
 	resizeObserver?.disconnect();
 	mutationObserver?.disconnect();
 	reference = undefined;
+}
+
+function handledKey(event) {
+	return (
+		captionHandleKey(event, reference) ||
+		shortcutHintKey(event) ||
+		ignoreTimelineKey(event)
+	);
+}
+function invokeMark(event, scope) {
+	const operation = markShortcut(event.key, scope);
+	if (event.altKey || !operation) return;
+	event.preventDefault();
+	reference?.invokeMethodAsync(operation).catch(onError);
 }
