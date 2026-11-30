@@ -10,7 +10,8 @@ public partial class Editor
 	private int PaddedFrameCount => (ClipFrameCount > 0 ? ClipFrameCount : RenderFrameCount) + _effects.StartBlackFrames + _effects.EndBlackFrames;
 	private double OutputPlaybackTime => Math.Clamp((_paddingPosition ?? _playhead) + _effects.StartBlackFrames / (double)FramesPerSecond, 0, PaddedDuration);
 	private double PaddedDuration => Duration + (_effects.StartBlackFrames + _effects.EndBlackFrames) / (double)FramesPerSecond;
-	private int PaddedOutputFrame => _paddingPosition is { } position ? PaddingFrame(position) : Math.Clamp(OutputFrame + _effects.StartBlackFrames, 1, PaddedFrameCount);
+	private int ContentOutputFrame => _timeline is null ? Math.Clamp((int)Math.Floor(_playhead * FramesPerSecond + 1e-7) + 1, 1, RenderFrameCount) : OutputFrame;
+	private int PaddedOutputFrame => _paddingPosition is { } position ? PaddingFrame(position) : Math.Clamp(ContentOutputFrame + _effects.StartBlackFrames, 1, PaddedFrameCount);
 	private int PaddingFrame(double position) => position < 0 ? Math.Clamp(_effects.StartBlackFrames + (int)Math.Floor(position * FramesPerSecond + 1e-7) + 1, 1, Math.Max(1, _effects.StartBlackFrames)) : Math.Clamp(PaddedFrameCount - _effects.EndBlackFrames + (int)Math.Floor((position - Duration) * FramesPerSecond + 1e-7) + 1, 1, PaddedFrameCount);
 	private double? _paddingPosition;
 	/// <summary>Updates the output playhead while showing synthetic black padding frames.</summary>

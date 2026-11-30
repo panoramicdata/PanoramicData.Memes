@@ -1,16 +1,15 @@
-import { effectCounts } from "./clip-effects.js";
+import { effectCounts, contentFrameCount } from "./clip-effects.js";
 export async function paddedRgba(request, batch, extract) {
-	const { width, height, fps, first, count } = batch;
 	const [start, fadeIn, fadeOut] = effectCounts(request);
-	const contentFrames = Math.max(
-		1,
-		Math.ceil((request.end - request.start) * fps - 0.000000001),
-	);
-	const frameBytes = width * height * 4;
-	const result = new Uint8Array(count * frameBytes);
+	const contentFrames = contentFrameCount(request, batch.fps);
+	const frameBytes = batch.width * batch.height * 4;
+	const result = new Uint8Array(batch.count * frameBytes);
 	for (let pixel = 3; pixel < result.length; pixel += 4) result[pixel] = 255;
-	const contentFirst = Math.max(0, first - start);
-	const contentEnd = Math.min(contentFrames, first + count - start);
+	const contentFirst = Math.max(0, batch.first - start);
+	const contentEnd = Math.min(
+		contentFrames,
+		batch.first + batch.count - start,
+	);
 	if (contentEnd <= contentFirst) return result;
 	const content = await extract(contentFirst, contentEnd - contentFirst);
 	if (content.length !== (contentEnd - contentFirst) * frameBytes)
@@ -20,7 +19,7 @@ export async function paddedRgba(request, batch, extract) {
 		fadeIn,
 		fadeOut,
 	});
-	result.set(content, (start + contentFirst - first) * frameBytes);
+	result.set(content, (start + contentFirst - batch.first) * frameBytes);
 	return result;
 }
 

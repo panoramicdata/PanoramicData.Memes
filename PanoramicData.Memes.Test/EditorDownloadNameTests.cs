@@ -14,6 +14,8 @@ public sealed partial class EditorComponentTests
 		using var context = Context(false);
 		var editor = Load(context);
 		editor.WaitForElement(".generate-button:not([disabled])");
+		editor.FindAll(".virtual-frames").Should().BeEmpty();
+		editor.Find(".output-timeline").TextContent.Should().Contain("frame 3 / 79");
 		editor.Find("#session-name").Input("Ben and Jerrys");
 		editor.FindAll(".session-toolbar button").Single(button => button.TextContent == "Export JSON").Click();
 		context.JSInterop.Invocations["downloadProject"].Single().Arguments[1].Should().Be("Ben and Jerrys.json");

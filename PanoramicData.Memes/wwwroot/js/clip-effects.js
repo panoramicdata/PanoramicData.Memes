@@ -16,10 +16,7 @@ export function effectCounts(request) {
 }
 export function effectFilter(request, fps) {
 	const [start, fadeIn, fadeOut, end] = effectCounts(request);
-	const frames = Math.max(
-		1,
-		Math.ceil((request.end - request.start) * fps - 0.000000001),
-	);
+	const frames = contentFrameCount(request, fps);
 	const filters = [`trim=end_frame=${frames}`];
 	if (fadeIn) filters.push(`fade=t=in:start_frame=0:nb_frames=${fadeIn}`);
 	if (fadeOut)
@@ -55,4 +52,14 @@ export function audioEffectFilter(request, fps) {
 	if (start) filters.push(`adelay=${(start * 1000) / fps}:all=1`);
 	if (end) filters.push(`apad=pad_dur=${end / fps}`);
 	return filters.join(",");
+}
+
+export function contentFrameCount(request, fps) {
+	const frames = (request.end - request.start) * fps;
+	const tolerance =
+		Number.EPSILON *
+		Math.max(1, Math.abs(request.start), Math.abs(request.end)) *
+		fps *
+		8;
+	return Math.max(1, Math.ceil(frames - tolerance));
 }

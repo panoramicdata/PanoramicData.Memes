@@ -214,7 +214,7 @@ public partial class Editor
 	private void ApplyOutputState(MemeProject project)
 	{
 		project.Effects.CopyTo(_effects);
-		IncludeVersionInFileName = project.IncludeVersionInFileName;
+		ApplyDownloadNaming(project.IncludeVersionInFileName);
 		Interpolation = project.Interpolation;
 		LoopExport = project.Loop;
 		LoopPreview = project.PreviewLoop;
