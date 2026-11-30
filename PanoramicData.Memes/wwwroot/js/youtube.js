@@ -34,13 +34,7 @@ function loadApi() {
 	});
 }
 
-export async function createYouTubePlayer(
-	host,
-	video,
-	start,
-	callbacks,
-	captions = false,
-) {
+export async function createYouTubePlayer(host, video, start, on, cc = false) {
 	const iframe = createFrame(video.id, start);
 	host.replaceChildren(iframe);
 	await youtubeApi();
@@ -48,16 +42,16 @@ export async function createYouTubePlayer(
 	const player = new window.YT.Player(iframe, {
 		events: {
 			onReady: (event) => {
-				setYouTubeCaptions(event.target, captions);
+				setYouTubeCaptions(event.target, cc);
 				event.target.cueVideoById({
 					videoId: video.id,
 					startSeconds: start,
 				});
-				callbacks.ready();
+				on.ready();
 			},
-			onApiChange: (event) => syncYouTubeCaptions(event.target, captions),
-			onStateChange: (event) => callbacks.state(event.data),
-			onError: (event) => callbacks.error(playerError(event.data)),
+			onApiChange: (event) => syncYouTubeCaptions(event.target, cc),
+			onStateChange: (event) => on.state(event.data),
+			onError: (event) => on.error(playerError(event.data)),
 		},
 	});
 	return player;
