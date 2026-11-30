@@ -45,7 +45,7 @@ export async function createYouTubePlayer(
 	host.replaceChildren(iframe);
 	await youtubeApi();
 	if (!iframe.isConnected) return undefined;
-	return new window.YT.Player(iframe, {
+	const player = new window.YT.Player(iframe, {
 		events: {
 			onReady: (event) => {
 				setYouTubeCaptions(event.target, captions);
@@ -60,6 +60,7 @@ export async function createYouTubePlayer(
 			onError: (event) => callbacks.error(playerError(event.data)),
 		},
 	});
+	return player;
 }
 
 function createFrame(id, start) {
