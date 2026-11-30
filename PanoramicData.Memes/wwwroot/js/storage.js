@@ -138,7 +138,14 @@ export async function listExports(sessionId) {
 		"exports",
 	);
 	return records
-		.map(({ blob, ...metadata }) => metadata)
+		.map(({ id, sessionId, createdAt, projectJson, appVersion, file }) => ({
+			id,
+			sessionId,
+			createdAt,
+			projectJson,
+			appVersion,
+			file,
+		}))
 		.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 export async function getExport(id) {
