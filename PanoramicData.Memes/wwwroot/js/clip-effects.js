@@ -31,14 +31,7 @@ export function effectFilter(request, fps) {
 }
 export function outputFrameCount(request, fps) {
 	const [start, , , end] = effectCounts(request);
-	return (
-		Math.max(
-			1,
-			Math.ceil((request.end - request.start) * fps - 0.000000001),
-		) +
-		start +
-		end
-	);
+	return contentFrameCount(request, fps) + start + end;
 }
 export function audioEffectFilter(request, fps) {
 	const [start, fadeIn, fadeOut, end] = effectCounts(request);
