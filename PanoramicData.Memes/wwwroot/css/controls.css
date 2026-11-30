@@ -337,3 +337,10 @@
 .workspace.mode-export .output-options .filename-version-option {
 	display: block;
 }
+
+@media (max-height: 500px) {
+	.workspace .export-panel {
+		padding: 3px;
+		gap: 2px;
+	}
+}
