@@ -18,3 +18,7 @@ The FFmpeg core is distributed as a separate WebAssembly module. Its correspondi
 | libjxl | 0.13.0 (5a7da83447212fe4900fc29ce97430b881caa67e) | [BSD-3-Clause](https://github.com/libjxl/libjxl/tree/v0.13.0) |
 
 The JPEG XL build pins its upstream source and Brotli, Highway and skcms submodules. Corresponding licences are distributed in `vendor/jxl/licenses`; the exact build configuration and compiler image digest are in `codecs/jxl`. The decoder used by tests is a build artifact and is not shipped with the application.
+
+## Font Awesome Free
+
+Font Awesome Free 7.3.1 is loaded from cdnjs with a pinned URL and integrity hash. Fonticons, Inc. Icons are CC BY 4.0, fonts SIL OFL 1.1 and code MIT. See https://fontawesome.com/license/free.

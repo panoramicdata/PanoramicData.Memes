@@ -3,10 +3,30 @@ let database;
 function openDatabase() {
 	if (!database)
 		database = new Promise((resolve, reject) => {
-			const request = indexedDB.open("panoramic-memes", 1);
-			request.onupgradeneeded = () =>
-				request.result.createObjectStore("sessions", { keyPath: "id" });
-			request.onsuccess = () => resolve(request.result);
+			let blocked = false;
+			const request = indexedDB.open("panoramic-memes", 2);
+			request.onblocked = () => {
+				blocked = true;
+				database = undefined;
+				reject(
+					new Error(
+						"Close other Panoramic Memes tabs and reload to upgrade browser storage.",
+					),
+				);
+			};
+			request.onupgradeneeded = () => {
+				const db = request.result;
+				if (!db.objectStoreNames.contains("sessions"))
+					db.createObjectStore("sessions", { keyPath: "id" });
+				if (!db.objectStoreNames.contains("exports"))
+					db.createObjectStore("exports", {
+						keyPath: "id",
+					}).createIndex("sessionId", "sessionId");
+			};
+			request.onsuccess = () => {
+				if (blocked) request.result.close();
+				else resolve(request.result);
+			};
 			request.onerror = () => {
 				database = undefined;
 				reject(request.error);
@@ -15,11 +35,11 @@ function openDatabase() {
 	return database;
 }
 
-async function transact(mode, operation) {
+async function transact(mode, operation, storeName = "sessions") {
 	const db = await openDatabase();
 	return new Promise((resolve, reject) => {
-		const transaction = db.transaction("sessions", mode);
-		const request = operation(transaction.objectStore("sessions"));
+		const transaction = db.transaction(storeName, mode);
+		const request = operation(transaction.objectStore(storeName));
 		transaction.oncomplete = () => resolve(request.result);
 		transaction.onerror = () => reject(transaction.error);
 		transaction.onabort = () =>
@@ -64,4 +84,74 @@ export function downloadProject(json) {
 	anchor.download = "panoramic-meme-project.json";
 	anchor.click();
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function deleteSession(id) {
+	await removeSessionAndExports(id);
+	if (localStorage.getItem("panoramic-memes-active-session") === id)
+		localStorage.removeItem("panoramic-memes-active-session");
+}
+
+async function removeSessionAndExports(id) {
+	const db = await openDatabase();
+	return new Promise((resolve, reject) => {
+		const tx = db.transaction(["sessions", "exports"], "readwrite");
+		tx.objectStore("sessions").delete(id);
+		const request = tx
+			.objectStore("exports")
+			.index("sessionId")
+			.openCursor(id);
+		request.onsuccess = () => {
+			const cursor = request.result;
+			if (cursor) {
+				cursor.delete();
+				cursor.continue();
+			}
+		};
+		tx.oncomplete = () => resolve();
+		tx.onerror = () => reject(tx.error);
+		tx.onabort = () =>
+			reject(tx.error ?? new Error("Session deletion was interrupted."));
+	});
+}
+
+export async function saveExport(context, file, blob) {
+	const version = {
+		id: crypto.randomUUID(),
+		sessionId: context.sessionId,
+		createdAt: new Date().toISOString(),
+		projectJson: context.projectJson,
+		appVersion: context.appVersion,
+		file,
+	};
+	await transact(
+		"readwrite",
+		(store) => store.put({ ...version, blob }),
+		"exports",
+	);
+	return version;
+}
+export async function listExports(sessionId) {
+	const records = await transact(
+		"readonly",
+		(store) => store.index("sessionId").getAll(sessionId),
+		"exports",
+	);
+	return records
+		.map(({ blob, ...metadata }) => metadata)
+		.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+export async function getExport(id) {
+	return (
+		(await transact("readonly", (store) => store.get(id), "exports")) ??
+		null
+	);
+}
+
+export function getCaptionDefaults() {
+	return localStorage.getItem("panoramic-memes-caption-defaults");
+}
+
+export function saveCaptionDefaults(json) {
+	localStorage.setItem("panoramic-memes-caption-defaults", json);
 }

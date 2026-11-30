@@ -12,6 +12,7 @@ public partial class Editor
 	private string _sessionName = string.Empty;
 	private Guid _sessionId = Guid.NewGuid();
 	private bool _sessionsReady;
+	private bool _sessionExists;
 	private bool _disposed;
 	private Task _saveQueue = Task.CompletedTask;
 	private bool _restoringSession;
@@ -52,7 +53,7 @@ public partial class Editor
 
 	private Task SaveCurrentSessionAsync(bool force = false)
 	{
-		if (!CanSaveSession)
+		if (!CanSaveSession || (!force && !HasSessionContent))
 		{
 			return Task.CompletedTask;
 		}
@@ -63,7 +64,7 @@ public partial class Editor
 		}
 		_lastAttemptJson = json;
 		var previous = _saveQueue.IsCompletedSuccessfully ? Task.CompletedTask : _saveQueue;
-		_saveQueue = StoreSessionAfterAsync(previous, _sessionId, string.IsNullOrWhiteSpace(_sessionName) ? _video?.Title ?? "Untitled session" : _sessionName.Trim(), json);
+		_saveQueue = StoreSessionAfterAsync(previous, _sessionId, SessionDisplayName, json);
 		return _saveQueue;
 	}
 
@@ -78,6 +79,7 @@ public partial class Editor
 				_message = string.Empty;
 				_error = false;
 			}
+			_sessionExists = true;
 			_storageStatus = "Saved automatically in this browser";
 		}
 		catch (JSException)
@@ -92,11 +94,19 @@ public partial class Editor
 		}
 	}
 
-	private Task SaveSessionNowAsync() => ShowSessionsAsync();
+	private string SessionDisplayName => string.IsNullOrWhiteSpace(_sessionName) ? _video?.Title ?? "Untitled session" : _sessionName.Trim();
+
+	private bool HasSessionContent => _sessionExists || _video is not null || !string.IsNullOrWhiteSpace(_sessionName) || !string.IsNullOrWhiteSpace(Url);
+
+	private async Task SaveSessionNowAsync()
+	{
+		await SaveCurrentSessionAsync(true).ConfigureAwait(true);
+		await ShowSessionsAsync().ConfigureAwait(true);
+	}
 
 	private async Task ShowSessionsAsync()
 	{
-		await SaveCurrentSessionAsync(true).ConfigureAwait(true);
+		await SaveCurrentSessionAsync().ConfigureAwait(true);
 		try
 		{
 			_sessions = await _module!.InvokeAsync<MemeSessionSummary[]>("listSessions").ConfigureAwait(true);
@@ -157,6 +167,7 @@ public partial class Editor
 		_workspaceMode = project.Video is null ? "source" : project.WorkspaceMode ?? _workspaceMode;
 		_workspaceSized |= project.WorkspaceMode is not null;
 		_sessionId = id;
+		_sessionExists = true;
 		_sessionName = project.Name;
 		_video = project.Video;
 		_loadedUrl = project.SourceUrl;
@@ -172,12 +183,16 @@ public partial class Editor
 		project.Defaults.CopyTo(_defaults);
 		project.Appearance.CopyTo(_appearance);
 		ApplyOutputState(project);
+		_sourceIsPlaying = false;
 		_outputReady = false;
 		_timeline = null;
 		_frameMarkersReady = false;
 		_frameMarkerStatus = "Reading source frame times…";
 		_previewFailure = null;
 		_download = null;
+		_exportVersions = [];
+		_selectedExportVersion = null;
+		_versionPage = 0;
 		_playhead = 0;
 		_inClip = true;
 		_sourceTime = project.Start;

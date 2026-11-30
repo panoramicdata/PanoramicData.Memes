@@ -1,0 +1,23 @@
+<div class="video-transport" data-playback="@Scope">
+	<div class="transport-boundary">@StartBoundary</div>
+	<div class="transport-center"><select aria-label="@($"{Scope} playback mode")" value="@Mode" @onchange='args => ModeChanged.InvokeAsync(args.Value?.ToString() ?? "video")'><option value="video">Video playback</option><option value="clip">Clip playback</option></select><div class="transport-buttons">
+	<PDButton CssClass="@($"{Scope}-start transport-button")" ToolTip="@(Mode == "clip" ? "Clip start" : "Video start")" IsEnabled="IsEnabled" Click='() => Action.InvokeAsync("start")'><i class="fa-solid fa-backward-step" aria-hidden="true"></i><span class="visually-hidden">Start</span></PDButton>
+	<PDButton CssClass="@($"{Scope}-back-ten transport-button")" ToolTip="Back ten frames" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("back-ten")'><i class="fa-solid fa-backward" aria-hidden="true"></i><span class="visually-hidden">Back ten frames</span></PDButton>
+	<PDButton CssClass="@($"{Scope}-back transport-button")" ToolTip="Previous frame" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("back")'><i class="fa-solid fa-caret-left" aria-hidden="true"></i><span class="visually-hidden">Previous frame</span></PDButton>
+	<PDButton CssClass="@($"{Scope}-play transport-button")" ToolTip="@(IsPlaying ? "Pause (Space)" : "Play (Space)")" IsEnabled="IsEnabled" Click='() => Action.InvokeAsync("play")'><i class="@(IsPlaying ? "fa-solid fa-pause" : "fa-solid fa-play")" aria-hidden="true"></i><span class="visually-hidden">@(IsPlaying ? "Pause" : "Play")</span></PDButton>
+	<PDButton CssClass="@($"{Scope}-forward transport-button")" ToolTip="Next frame" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("forward")'><i class="fa-solid fa-caret-right" aria-hidden="true"></i><span class="visually-hidden">Next frame</span></PDButton>
+	<PDButton CssClass="@($"{Scope}-forward-ten transport-button")" ToolTip="Forward ten frames" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("forward-ten")'><i class="fa-solid fa-forward" aria-hidden="true"></i><span class="visually-hidden">Forward ten frames</span></PDButton>
+	<PDButton CssClass="@($"{Scope}-end transport-button")" ToolTip="@(Mode == "clip" ? "Clip end" : "Video end")" IsEnabled="@(IsEnabled && CanStep)" Click='() => Action.InvokeAsync("end")'><i class="fa-solid fa-forward-step" aria-hidden="true"></i><span class="visually-hidden">End</span></PDButton>
+	</div></div><div class="transport-boundary">@EndBoundary</div>
+</div>
+@code {
+	[Parameter] public string Scope { get; set; } = "source";
+	[Parameter] public string Mode { get; set; } = "video";
+	[Parameter] public bool IsPlaying { get; set; }
+	[Parameter] public bool IsEnabled { get; set; }
+	[Parameter] public bool CanStep { get; set; }
+	[Parameter] public EventCallback<string> Action { get; set; }
+	[Parameter] public EventCallback<string> ModeChanged { get; set; }
+	[Parameter] public RenderFragment? StartBoundary { get; set; }
+	[Parameter] public RenderFragment? EndBoundary { get; set; }
+}

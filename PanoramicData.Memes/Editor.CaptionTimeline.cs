@@ -11,10 +11,12 @@ public partial class Editor
 	private string _selectedCaptionHandle = "in";
 	private int ClipFrameCount => _timeline is null ? 0 : OutFrame - InFrame + 1;
 	private int OutputFrame => _timeline is null || !_inClip ? 0 : Math.Clamp(_timeline.Find(_sourceTime + 1e-7) - InFrame + 1, 1, ClipFrameCount);
+	private double CaptionStartVideoTime { get => _range.Start + (_selected?.Start ?? 0); set { if (_selected is not null) { _selected.Start = value - _range.Start; } } }
+	private double CaptionEndVideoTime { get => _range.Start + (_selected?.End ?? Duration); set { if (_selected is not null) { _selected.End = value - _range.Start; } } }
 	private int CaptionInFrame => CaptionFrame(_selected?.Start ?? 0, false);
 	private int CaptionOutFrame => CaptionFrame(_selected?.End ?? Duration, true);
 	private NumericRange CaptionFrames => new(CaptionInFrame, CaptionOutFrame);
-	private double CaptionFrameTime(int frame) => _timeline is null ? 0 : _timeline[InFrame + frame - 1].Start - _range.Start;
+	private double CaptionFrameTime(int frame) => _timeline is null ? 0 : _timeline[InFrame + frame - 1].Start;
 
 	private int CaptionFrame(double seconds, bool end)
 	{

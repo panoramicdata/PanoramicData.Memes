@@ -1,3 +1,7 @@
+import { followCaptionLists } from "./caption-follow.js";
+import { playbackShortcut } from "./playback-keys.js";
+import { persistExport, releaseExportDownload } from "./export-history.js";
+export { openExportVersion } from "./export-history.js";
 import {
 	renderPresetSamples as encodePresetSamples,
 	releasePresetSamples,
@@ -21,18 +25,14 @@ export {
 	getSession,
 	getActiveSession,
 	listSessions,
+	listExports,
+	deleteSession,
+	getCaptionDefaults,
+	saveCaptionDefaults,
 	downloadProject,
 } from "./storage.js";
 
-export function getCaptionDefaults() {
-	return localStorage.getItem("panoramic-memes-caption-defaults");
-}
-
-export function saveCaptionDefaults(json) {
-	localStorage.setItem("panoramic-memes-caption-defaults", json);
-}
 import {
-	renderMedia,
 	cancelEncoding,
 	disposeEncoding,
 	localSource,
@@ -48,7 +48,6 @@ let rangeEnd = 5;
 let looping = false;
 let repeatPreview = false;
 let completionSeek;
-let downloadUrl;
 let resizeObserver;
 let mutationObserver;
 let localVideo;
@@ -61,6 +60,7 @@ let sourceFrames;
 let keyHandler;
 let handleSelection;
 let timelineScope = "video";
+let playbackScope = "source";
 
 export function initialise(dotnet) {
 	reference = dotnet;
@@ -70,6 +70,8 @@ export function initialise(dotnet) {
 	installFilePicker();
 	observeRanges();
 	handleSelection = (event) => {
+		const transport = event.target.closest?.("[data-playback]");
+		if (transport) playbackScope = transport.dataset.playback;
 		const scope = event.target.closest?.("[data-timeline]");
 		if (scope) timelineScope = scope.dataset.timeline;
 		const handle = event.target.closest?.(
@@ -92,6 +94,7 @@ export function initialise(dotnet) {
 function installMarkShortcuts() {
 	keyHandler = (event) => {
 		if (ignoreTimelineKey(event)) return;
+		if (playbackShortcut(event, reference, playbackScope)) return;
 		if (timelineKey(event, reference, timelineScope)) return;
 		const operation = markShortcut(event.key, timelineScope);
 		if (!operation) return;
@@ -136,6 +139,7 @@ function observeRanges() {
 		}
 	});
 	const observe = () => {
+		followCaptionLists();
 		for (const id of ["clip-range", "caption-range"]) {
 			const element = document.getElementById(id);
 			if (element && !element.dataset.observed) {
@@ -150,7 +154,13 @@ function observeRanges() {
 		childList: true,
 		subtree: true,
 		attributes: true,
-		attributeFilter: ["data-in", "data-out", "data-max"],
+		attributeFilter: [
+			"data-in",
+			"data-out",
+			"data-max",
+			"data-current",
+			"data-follow",
+		],
 	});
 	observe();
 }
@@ -360,16 +370,25 @@ function endPreview() {
 	return rangeStart;
 }
 
-export async function toggleSourcePlayback() {
-	if (sourcePlaying()) {
-		pauseSource();
-		return false;
-	}
+export function playSource() {
 	looping = false;
 	completionSeek = undefined;
-	if (localVideo) await localVideo.play();
-	else player?.playVideo?.();
-	return true;
+	return resumeSource();
+}
+function resumeSource() {
+	return localVideo ? localVideo.play() : player?.playVideo?.();
+}
+export function playPreview(start, end, repeat = false) {
+	const time = localVideo
+		? localVideo.currentTime
+		: youtubePosition(player, cuedStart);
+	if (time < start || time >= end) seek(start);
+	rangeStart = start;
+	rangeEnd = end;
+	repeatPreview = repeat;
+	completionSeek = undefined;
+	looping = true;
+	return resumeSource();
 }
 
 function tick() {
@@ -423,12 +442,12 @@ export function resetSource() {
 	localVideo?.removeAttribute("src");
 	localVideo = undefined;
 	outputVideo?.removeAttribute("src");
-	for (const url of [localUrl, previewUrl, downloadUrl]) {
+	for (const url of [localUrl, previewUrl]) {
 		if (url) URL.revokeObjectURL(url);
 	}
 	localUrl = undefined;
 	previewUrl = undefined;
-	downloadUrl = undefined;
+	releaseExportDownload();
 	clearInterval(timer);
 	const picker = document.getElementById("local-video");
 	if (picker) picker.value = "";
@@ -462,28 +481,12 @@ export function preview(start, end, repeat = false) {
 	player?.playVideo?.();
 }
 
-export async function exportMedia(request, video, subtitles) {
-	let lastKey;
-	const report = (percent, stage) => {
-		const key = `${stage}:${percent === null ? "pending" : Math.floor(percent)}`;
-		if (key === lastKey) return;
-		lastKey = key;
+export function exportMedia(request, video, subtitles, context) {
+	return persistExport(request, video, subtitles, context, (percent, stage) =>
 		reference
 			?.invokeMethodAsync("RenderProgress", percent, stage)
-			.catch(() => cancelEncoding());
-	};
-	const result = await renderMedia(request, video, subtitles, report);
-	report(100, "Finalising download");
-	if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-	downloadUrl = URL.createObjectURL(result.blob);
-	const metadata = {
-		url: downloadUrl,
-		size: result.blob.size,
-		width: result.width,
-		framesPerSecond: result.framesPerSecond,
-		attempts: result.attempts,
-	};
-	return metadata;
+			.catch(() => cancelEncoding()),
+	);
 }
 
 export function cancel() {
@@ -510,7 +513,7 @@ export function dispose() {
 	player?.destroy();
 	player = undefined;
 	reference = undefined;
-	if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+	releaseExportDownload();
 }
 
 export function setPreviewLoop(value) {

@@ -84,3 +84,12 @@ JPEG XL loop metadata changes use versioned worker and codec URLs so a cached ol
 The expanded workspace check covers 60 viewport/view combinations (nine main tabs plus Export Settings, Compare and Result) and eight reduced-height editing-keyboard views. It caught landscape control overflow and a fixture setup that failed to reselect Export after the first viewport callback; both are corrected. Explicit tab selection now also takes precedence over the initial automatic mode choice.
 
 Run both the normal Release build and CodacyParity: the parity configuration disables the framework analyzer that enforces explicit JS interop guards. CI caught unguarded new preset/transport calls after a clean parity-only build; guarded calls now surface failures through the editor.
+
+
+## 30 November: transports, continuous captions and stored export versions
+
+The managed regressions cover source-clock caption controls with clip-relative render timing, confirmed deletion of the active session without autosave recreating it, saved export reopening without rendering, and regeneration using identical settings. Frame transport buttons move the playhead by one or ten actual source frames without moving clip In/Out. Video playback can pass Out; Clip playback clamps to its inclusive last frame. Source and output use the same Font Awesome transport component, centered below the video between the boundary fields. Space targets the focused side outside typing controls.
+
+Both caption lists render all matching rows in scrollable regions. Tests cover overlapping active captions and exactly one first-active row, global transcript search and clip filtering. Browser tests exercise list-local scrolling and Spacebar handling. IndexedDB tests preserve generated Blob bytes, settings and dated version metadata across a module reload, create separate versions for identical regenerations, cascade session deletion to its own exports, preserve unrelated versions and migrate existing version-one sessions. A blocked storage upgrade reports the old open tab and supports retry after it closes. Export versions record the informational build version, including the commit.
+
+The final local checks pass 77 managed tests and 33 JavaScript/WebAssembly tests, with zero warnings in both Release and CodacyParity builds. The viewport harness now permits the intended internal caption-list scrolling while continuing to reject page/control overflow. It covers 70 viewport/view combinations, including saved export history and delete confirmation, plus eight editing-keyboard layouts.

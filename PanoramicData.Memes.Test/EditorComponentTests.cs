@@ -22,10 +22,10 @@ public sealed partial class EditorComponentTests
 		editor.Find("input[aria-label='Clip end seconds']").Change("76");
 		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(74.2));
 		editor.Find(".source-current").TextContent.Should().Contain("Cue number 37");
-		editor.FindAll(".source-cue").Should().NotContain(element => element.TextContent.EndsWith("Cue number 0", StringComparison.Ordinal));
+		editor.FindAll(".source-caption-row").Should().HaveCount(50);
 		editor.Find("#source-caption-view").Change("clip");
 		editor.FindAll(".source-caption-row").Should().ContainSingle();
-		editor.Find(".source-caption-row").TextContent.Should().Contain("Cue number 37");
+		editor.Find(".source-current").TextContent.Should().Contain("Cue number 37");
 		editor.Find("#source-caption-search").Input("Cue number 1");
 		editor.Find(".source-cue").TextContent.Should().Contain("Cue number 1");
 		editor.Find("input[aria-label='Select source caption']").Change(true);
@@ -33,11 +33,9 @@ public sealed partial class EditorComponentTests
 		editor.Find(".source-caption-row").TextContent.Should().Contain("Cue number 37");
 		editor.Find(".transcript-actions").TextContent.Should().Contain("1 selected");
 		editor.Find("#source-caption-view").Change("follow");
-		editor.Find(".transcript-pages button:last-child").Click();
-		editor.Find("#source-caption-view").GetAttribute("value").Should().Be("all");
-		var browsed = editor.Find(".source-cue").TextContent;
+		editor.FindAll(".transcript-pages").Should().BeEmpty();
+		editor.FindAll(".source-caption-row").Should().HaveCount(50);
 		await editor.InvokeAsync(() => editor.Instance.PlaybackChanged(4.2));
-		editor.Find(".source-cue").TextContent.Should().Be(browsed);
 		editor.Find("#source-caption-view").Change("follow");
 		editor.Find(".source-current").TextContent.Should().Contain("Cue number 2");
 	}
@@ -96,7 +94,7 @@ public sealed partial class EditorComponentTests
 		editor.Find("input[aria-label='Caption In frame number']").Change("2");
 		editor.Find("input[aria-label='Caption Out frame number inclusive']").Change("2");
 		editor.Find("#caption-range").ClassList.Should().Contain("selected-out");
-		editor.Find(".caption-timeline .frame-fields").TextContent.Should().Contain("00:00:00.040");
+		editor.Find(".caption-timeline .frame-fields").TextContent.Should().Contain("00:00:01.040");
 		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(10));
 		await editor.InvokeAsync(() => editor.Instance.SelectCaptionHandle("in"));
 		await editor.InvokeAsync(() => editor.Instance.NudgeCaptionHandle(10));
@@ -123,15 +121,15 @@ public sealed partial class EditorComponentTests
 	}
 
 	[Fact]
-	public async Task ViewportPaginationKeepsTheEditedCaptionVisible()
+	public async Task ViewportKeepsAllCaptionsInAScrollableListAndRetainsTheSelection()
 	{
 		using var context = Context(false);
 		var editor = Load(context);
 		editor.WaitForElement(".change-video");
 		for (var index = 0; index < 6; index++) { editor.Find(".caption-actions button").Click(); }
 		await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(568, 320));
-		editor.FindAll(".caption-table tbody tr").Should().ContainSingle();
-		editor.Find(".caption-table tbody tr").ClassList.Should().Contain("active");
+		editor.FindAll(".caption-table tbody tr").Should().HaveCount(6);
+		editor.FindAll(".caption-table tbody tr.active").Should().ContainSingle();
 	}
 
 	[Fact]
@@ -146,7 +144,7 @@ public sealed partial class EditorComponentTests
 		await editor.InvokeAsync(() => editor.Instance.NudgeClipHandle(1));
 		editor.Find("#clip-range").ClassList.Should().Contain("selected-out");
 		editor.Find("input[aria-label='Out frame number inclusive']").GetAttribute("value").Should().Be("126");
-		editor.Find(".frame-fields").TextContent.Should().Contain("00:00:05.000");
+		editor.Find(".source-half .video-transport").TextContent.Should().Contain("00:00:05.000");
 		editor.Find("#clip-range .handle.start").PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { PointerId = 1, OffsetX = 0 });
 		editor.Find("#clip-range .handle.start").PointerMove(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { PointerId = 1, OffsetX = 5 });
 		editor.Find("#clip-range .handle.start").PointerUp();
@@ -176,7 +174,6 @@ public sealed partial class EditorComponentTests
 		foreach (var size in new[] { (1920, 1080), (1366, 768), (390, 844), (320, 568), (740, 360) })
 		{
 			await editor.InvokeAsync(() => editor.Instance.WorkspaceSizeChanged(size.Item2, size.Item1));
-			while (!editor.Find(".caption-pages button").HasAttribute("disabled")) { editor.Find(".caption-pages button").Click(); }
 			foreach (var mode in new[] { "projects", "source", "transcript", "output", "clip", "captions", "style", "export", "help" })
 			{
 			editor.Find(".workspace-modes .mode-" + mode).Click();
@@ -476,7 +473,7 @@ public sealed partial class EditorComponentTests
 		return editor;
 	}
 
-	private sealed record SourceFixture(string? Transcript = null, double Duration = 101, MemeSessionSummary[]? Sessions = null);
+	private sealed record SourceFixture(string? Transcript = null, double Duration = 101, MemeSessionSummary[]? Sessions = null, ExportVersion[]? Versions = null);
 
 	private static BunitContext Context(bool captioned, bool installed = false, string? savedDefaults = null, SavedMemeSession? savedSession = null, Action? onPlayerLoad = null, SourceFixture? fixture = null)
 	{
@@ -490,6 +487,8 @@ public sealed partial class EditorComponentTests
 		module.Setup<string?>("getCaptionDefaults", _ => true).SetResult(savedDefaults);
 		module.Setup<SavedMemeSession?>("getActiveSession", _ => true).SetResult(savedSession);
 		module.Setup<MemeSessionSummary[]>("listSessions", _ => true).SetResult(fixture.Sessions ?? []);
+		module.Setup<ExportVersion[]>("listExports", _ => true).SetResult(fixture.Versions ?? []);
+		module.Setup<string>("openExportVersion", _ => true).SetResult("blob:saved-version");
 		module.Setup<SourceFrame>("currentFrame", _ => true).SetResult(new SourceFrame(12.04, 12.08));
 		module.Setup<PresetSample[]>("renderPresetSamples", _ => true).SetResult([new PresetSample("Small", "blob:small", 240, 12, 55, FrameInterpolation.None, MemeOutputFormat.Gif, 1200), new PresetSample("Balanced", "blob:preset", 480, 24, 80, FrameInterpolation.Blend, MemeOutputFormat.Gif, 2500), new PresetSample("High", "blob:high", 720, 60, 95, FrameInterpolation.Motion, MemeOutputFormat.Gif, 5000), new PresetSample("Current settings", "blob:current", 480, 15, 85, FrameInterpolation.None, MemeOutputFormat.Gif, 3000)]);
 		module.Setup<MediaDownload>("exportMedia", _ => true).SetResult(new MediaDownload("blob:test-download", 280000, 196, 7, 3));

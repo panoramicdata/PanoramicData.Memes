@@ -1,0 +1,352 @@
+/* Stored versions and matching transport controls stay within each workspace. */
+.export-version-history {
+	display: none;
+	flex: 1;
+	min-height: 0;
+	padding: 8px;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.export-version-history h2 {
+	font-size: 16px;
+	margin: 0;
+}
+
+.export-version-row {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 6px;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	font-size: 11px;
+}
+
+.export-version-row > div {
+	flex: 1;
+	min-width: 0;
+}
+
+.export-version-row small {
+	display: block;
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+
+.export-version-row.selected {
+	border-color: var(--accent);
+}
+
+.export-view-versions .export-version-history {
+	display: flex;
+}
+
+.export-view-versions .export-panel,
+.export-view-versions .preset-comparison,
+.export-view-versions .result {
+	display: none;
+}
+
+.export-version-history .caption-pages {
+	margin-top: auto;
+}
+
+.output-transport {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.transport-button i {
+	width: 1em;
+	margin: 0;
+}
+
+.projects-workspace .session-row {
+	gap: 5px;
+	margin-top: 0;
+}
+
+@media (max-width: 780px) {
+	.export-version-row {
+		flex-wrap: wrap;
+	}
+
+	.export-version-row > div {
+		flex-basis: 100%;
+	}
+
+	.workspace .time-cell {
+		font-size: 9px;
+	}
+
+	.export-views button {
+		font-size: 10px;
+		padding: 3px;
+	}
+
+	.projects-workspace .session-row {
+		flex-wrap: wrap;
+	}
+
+	.projects-workspace .session-row > span {
+		flex-basis: 100%;
+	}
+}
+
+:root[data-editing-keyboard="true"]
+	.output-tools
+	.playback
+	> .output-transport {
+	display: flex;
+}
+
+@media (max-height: 500px) {
+	.workspace .source-transport,
+	.workspace .output-transport {
+		gap: 2px;
+	}
+
+	.workspace .export-version-history .help {
+		display: none;
+	}
+}
+
+/* Playback controls belong to the video; boundaries flank the transport. */
+.workspace .preview-media {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	justify-items: center;
+	align-items: center;
+	gap: 4px;
+}
+
+.video-transport {
+	display: grid;
+	grid-template-columns: minmax(58px, 1fr) auto minmax(58px, 1fr);
+	align-items: center;
+	width: 100%;
+	gap: 4px;
+	padding: 2px 0;
+}
+
+.transport-center {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 3px;
+	min-width: 0;
+}
+
+.transport-center select {
+	width: 100%;
+	max-width: 200px;
+	font-size: 10px;
+	height: 22px;
+	padding: 0 4px;
+	background: var(--surface);
+	color: var(--accent);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+}
+
+.transport-buttons {
+	display: flex;
+	justify-content: center;
+	gap: 2px;
+}
+
+.workspace .transport-buttons .transport-button {
+	width: 28px;
+	min-height: 26px;
+	padding: 2px;
+	font-size: 12px;
+}
+
+.transport-boundary {
+	min-width: 0;
+	font-size: 10px;
+	text-align: center;
+}
+
+.transport-boundary > span,
+.transport-boundary > small {
+	display: block;
+}
+
+.projects-workspace .session-row > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.workspace .transport-boundary .frame-fields {
+	display: block;
+	margin: 0;
+}
+
+.workspace .transport-boundary label {
+	display: block;
+}
+
+.workspace .transport-boundary .frame-fields label {
+	display: grid;
+	grid-template-columns: auto minmax(30px, 44px);
+	gap: 2px;
+	padding: 1px;
+}
+
+.workspace .transport-boundary .frame-fields label > span {
+	grid-column: 1 / -1;
+	font-size: 9px;
+}
+
+.workspace .transport-boundary input {
+	width: 100%;
+	min-width: 0;
+	height: 22px;
+	padding: 1px 3px;
+	font-size: 10px;
+}
+
+.workspace .source-caption-list,
+.workspace .caption-table-wrap {
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+.caption-table thead {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+}
+
+.caption-playing td:first-child {
+	border-left: 3px solid var(--accent);
+}
+
+.caption-playing .caption-select::before {
+	content: "▶ ";
+	color: var(--accent);
+}
+
+.source-caption-row[data-current="true"],
+.caption-table tr[data-current="true"] {
+	box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+@media (max-width: 780px) {
+	.video-transport {
+		grid-template-columns: minmax(50px, 1fr) auto minmax(50px, 1fr);
+		gap: 2px;
+	}
+
+	.workspace .transport-buttons .transport-button {
+		width: 22px;
+		min-height: 24px;
+		font-size: 10px;
+	}
+
+	.transport-buttons {
+		gap: 1px;
+	}
+
+	.workspace .transport-boundary .frame-fields label > span,
+	.transport-boundary small {
+		font-size: 8px;
+	}
+
+	.workspace.mode-clip .preview-media {
+		display: grid;
+	}
+
+	.workspace.mode-clip .preview-stage {
+		display: none;
+	}
+
+	.workspace.mode-clip .preview-row {
+		display: flex;
+		flex-direction: column;
+	}
+}
+
+:root[data-editing-keyboard="true"] .workspace .preview-row {
+	display: flex;
+	flex-direction: column;
+}
+
+:root[data-editing-keyboard="true"] .workspace .preview-media {
+	display: grid;
+	grid-template-rows: auto;
+}
+
+:root[data-editing-keyboard="true"] .workspace .preview-stage,
+:root[data-editing-keyboard="true"] .workspace .preview-tools {
+	display: none;
+}
+
+:root[data-editing-keyboard="true"] .workspace .source-column .source-half {
+	grid-template-rows: 18px auto 40px;
+}
+
+.projects-workspace .session-history {
+	padding: 8px;
+	margin: 0;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+@media (max-height: 500px) {
+	.workspace.mode-captions .captions-panel {
+		grid-template-rows: 24px 38px 34px minmax(0, 1fr);
+		align-content: stretch;
+	}
+
+	.workspace.mode-captions .caption-edit:not(.appearance-edit) {
+		grid-row: 2 / 5;
+	}
+
+	.projects-workspace {
+		padding: 6px;
+	}
+
+	.workspace.mode-projects .projects-workspace {
+		gap: 4px;
+	}
+
+	.projects-workspace h2 {
+		margin: 0;
+	}
+
+	.projects-workspace .session-history h2 {
+		display: none;
+	}
+
+	.projects-workspace .session-row {
+		flex-wrap: nowrap;
+	}
+
+	.projects-workspace .session-row > span {
+		flex-basis: auto;
+	}
+
+	.projects-workspace .caption-pages button {
+		padding: 1px 5px;
+		min-height: 22px;
+	}
+}
+
+.playback-mode-status {
+	flex: 0 0 auto;
+	color: var(--accent);
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+@media (max-width: 780px) {
+	.playback-mode-status {
+		font-size: 8px;
+	}
+}

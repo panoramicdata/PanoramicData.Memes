@@ -16,17 +16,19 @@ public sealed partial class EditorComponentTests
 		using var context = Context(false, fixture: new SourceFixture(Sessions: [new MemeSessionSummary(Guid.NewGuid(), "Previous edit", DateTimeOffset.UtcNow)]));
 		var editor = Load(context);
 		editor.WaitForElement(".change-video");
+		await editor.InvokeAsync(() => editor.Instance.SourcePlayerReady());
 		editor.Find(".workspace-modes button").TextContent.Should().Be("Projects");
 		editor.Find("input[aria-label='Clip start seconds']").Change("10");
-		editor.Find(".source-video-start").Click();
+		editor.Find(".source-start").Click();
 		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(0.0);
-		editor.Find(".source-clip-start").Click();
+		editor.Find("select[aria-label='source playback mode']").Change("clip");
+		editor.Find(".source-start").Click();
 		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(10.0);
-		editor.Find(".playback button").Click();
-		context.JSInterop.Invocations["preview"].Last().Arguments[2].Should().Be(false);
+		editor.Find(".output-play").Click();
+		context.JSInterop.Invocations["playPreview"].Last().Arguments[2].Should().Be(false);
 		editor.Find("#preview-loop").Change(true);
-		editor.Find(".playback button").Click();
-		context.JSInterop.Invocations["preview"].Last().Arguments[2].Should().Be(true);
+		editor.Find(".output-play").Click();
+		context.JSInterop.Invocations["playPreview"].Last().Arguments[2].Should().Be(true);
 		editor.Find("#export-loop").HasAttribute("checked").Should().BeTrue();
 		editor.Find("#export-loop").Change(false);
 		editor.Find("#output-interpolation").Change("Motion");
@@ -45,7 +47,7 @@ public sealed partial class EditorComponentTests
 			project.PreviewLoop.Should().BeTrue();
 		});
 		await editor.InvokeAsync(() => editor.Instance.PlaybackStateChanged(11, true));
-		editor.Find(".source-play-toggle").TextContent.Should().Be("Pause");
+		editor.FindAll(".source-play .fa-pause").Should().ContainSingle();
 	}
 
 	[Fact]

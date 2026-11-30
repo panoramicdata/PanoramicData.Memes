@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -57,7 +58,7 @@ public partial class Editor
 	private string DurationLabel => Duration.ToString(Duration < 1 ? "0.###" : "0.0", CultureInfo.InvariantCulture);
 	private bool IsEditing => _video is not null && !_choosingSource;
 	private string StageStyle => FormattableString.Invariant($"aspect-ratio:{_video?.Width ?? 16}/{_video?.Height ?? 9}");
-	private IEnumerable<Caption> ActiveCaptions => _captions.Where(x => _playhead >= x.Start && _playhead < x.End);
+	private IEnumerable<Caption> ActiveCaptions => _captions.OrderBy(x => x.Start).Where(x => _playhead >= x.Start && _playhead < x.End);
 
 	/// <inheritdoc />
 	protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -155,7 +156,6 @@ public partial class Editor
 		_selected = new Caption { Text = "Your caption here", Start = 0, End = Duration };
 		_defaults.CopyTo(_selected);
 		_captions.Add(_selected);
-		_captionPage = CaptionPageCount - 1;
 		_workspaceMode = "captions";
 		return SelectAsync(_selected);
 	}
@@ -294,36 +294,13 @@ public partial class Editor
 		}
 	}
 
-	private async Task ToggleSourcePlaybackAsync()
-	{
-		if (_busy || _module is null || _video is null) { return; }
-		try
-		{
-			_sourceIsPlaying = await _module.InvokeAsync<bool>("toggleSourcePlayback").ConfigureAwait(true);
-		}
-		catch (JSException exception)
-		{
-			await BrowserError(exception.Message).ConfigureAwait(true);
-		}
-	}
-	private Task SourceVideoStartAsync() => SeekSourceAsync(0);
-	private Task SourceClipStartAsync() => SeekSourceAsync(_range.Start);
 	private async Task SeekSourceAsync(double time)
 	{
 		if (_busy || _video is null) { return; }
 		await InvokeBrowserAsync("seek", time).ConfigureAwait(true);
 		await PlaybackChanged(time).ConfigureAwait(true);
 	}
-
 	private Task PreviewLoopChangedAsync() => InvokeBrowserAsync("setPreviewLoop", LoopPreview).AsTask();
-
-	private async Task PreviewAsync()
-	{
-		if (_module is not null && !_busy && _video is not null)
-		{
-			await InvokeBrowserAsync("preview", _range.Start, _range.End, LoopPreview).ConfigureAwait(true);
-		}
-	}
 
 	/// <summary>Updates the clip-relative preview playhead from the player.</summary>
 	[JSInvokable]
@@ -337,7 +314,6 @@ public partial class Editor
 	{
 		_sourceTime = seconds;
 		_sourceIsPlaying = playing;
-		FollowSourcePage();
 		_inClip = double.IsFinite(seconds) && seconds >= _range.Start && seconds < _range.End;
 		_playhead = _inClip ? seconds - _range.Start : 0;
 		return InvokeAsync(StateHasChanged);
@@ -383,6 +359,8 @@ public partial class Editor
 			var result = await InvokeExportAsync(request, token).ConfigureAwait(true);
 			_download = result.Url;
 			_exportView = "result";
+			_selectedExportVersion = result.VersionId;
+			await LoadExportVersionsAsync().ConfigureAwait(true);
 			_downloadFormat = OutputFormat;
 			_downloadPreviewError = false;
 			var target = request.MaxSizeMegabytes > 0 ? $" · target ≤ {request.MaxSizeMegabytes.ToString("0.##", CultureInfo.InvariantCulture)} MB" : " · unlimited size";
@@ -469,7 +447,7 @@ public partial class Editor
 	{
 		try
 		{
-			return await _module!.InvokeAsync<MediaDownload>("exportMedia", token, request, _video, AssSubtitles.Create(request.Captions, request.Width, Math.Max(1, (int)Math.Round((double)request.Width * _video!.Height / _video.Width)))).ConfigureAwait(true);
+			return await _module!.InvokeAsync<MediaDownload>("exportMedia", token, request, _video, AssSubtitles.Create(request.Captions, request.Width, Math.Max(1, (int)Math.Round((double)request.Width * _video!.Height / _video.Width))), new ExportContext(_sessionId, JsonSerializer.Serialize(CaptureProject(), ProjectJson), ThisAssembly.AssemblyInformationalVersion)).ConfigureAwait(true);
 		}
 		catch (JSException exception)
 		{

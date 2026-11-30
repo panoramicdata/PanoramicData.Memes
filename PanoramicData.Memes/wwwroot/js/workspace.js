@@ -7,7 +7,12 @@ export function fitPreviews() {
 		if (!media?.clientHeight || !media.clientWidth) continue;
 		const stage = half.querySelector(".preview-stage");
 		const ratio = stage.style.aspectRatio.split("/").map(Number);
-		const available = Math.max(1, media.clientHeight);
+		const available = Math.max(
+			1,
+			media.clientHeight -
+				(media.querySelector(".video-transport")?.offsetHeight ?? 0) -
+				4,
+		);
 		const width = Math.min(
 			media.clientWidth,
 			(available * ratio[0]) / ratio[1],
