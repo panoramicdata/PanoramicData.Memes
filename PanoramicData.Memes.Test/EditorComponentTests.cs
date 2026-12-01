@@ -359,7 +359,7 @@ public sealed partial class EditorComponentTests
 		{
 			editor.FindAll(".companion-setup").Should().BeEmpty();
 			editor.FindAll(".companion-check button").Should().BeEmpty();
-			editor.Find(".companion-ready").GetAttribute("aria-label").Should().Be("YouTube Companion connected");
+			editor.Find(".companion-ready").GetAttribute("aria-label").Should().Be("Panoramic Memes extension connected");
 			return;
 		}
 		editor.WaitForAssertion(() => editor.Find(".companion-status").TextContent.Should().StartWith("Companion not detected."));

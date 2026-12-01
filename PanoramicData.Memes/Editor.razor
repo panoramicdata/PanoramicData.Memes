@@ -15,21 +15,22 @@
 	}
 	else if (_companionInstalled == false)
 	{
-	<details class="installation-help"><summary>Install YouTube companion</summary><section class="companion-setup" aria-labelledby="companion-heading">
+	<details class="installation-help"><summary>Install Panoramic Memes extension</summary><section class="companion-setup" aria-labelledby="companion-heading">
 		<h2 id="companion-heading">Set up YouTube import</h2>
-		<p>Install our optional companion in Chrome or Edge. Our companion is not in the Chrome Web Store; other extensions with the same name will not connect.</p>
+		<p>Panoramic Memes is available for local developer installation in Chrome, Edge and Firefox. It is not published in extension stores.</p>
 		<ol>
-			<li><a href="downloads/youtube-companion.zip" download>Download the companion ZIP</a> and extract it to a folder you will keep.</li>
+			<li><a href="downloads/panoramic-memes-chromium.zip" download>Download Panoramic Memes for Chrome / Edge</a> and extract it to a folder you will keep.</li>
 			<li>Open <code>chrome://extensions</code> in Chrome or <code>edge://extensions</code> in Edge, then enable <strong>Developer mode</strong>.</li>
 			<li>Choose <strong>Load unpacked</strong> and select the extracted folder containing <code>manifest.json</code>.</li>
 			<li>Reload this page, then select <strong>Check installation</strong> below.</li>
 		</ol>
+		<p><strong>Firefox 142 or later:</strong> <a href="downloads/panoramic-memes-firefox.zip" download>Download Panoramic Memes for Firefox</a> and extract it. Open <code>about:debugging#/runtime/this-firefox</code>, choose <strong>Load Temporary Add-on</strong> and select the extracted <code>manifest.json</code>. Open the Panoramic Memes toolbar popup and choose <strong>Enable site access</strong> if shown. The add-on is removed when Firefox restarts. Reload this editor after installing.</p>
 		<div class="companion-check"><PDButton CssClass="subtle" IsEnabled="@(_module is not null && !_checkingCompanion)" Click="CheckCompanionAsync">Check installation</PDButton><span role="status" class="companion-status">@(_checkingCompanion || _companionInstalled is null ? "Checking companion…" : _companionInstalled.Value ? "Companion detected. YouTube import is ready." : "Companion not detected. Follow the steps above, then reload this page.")</span></div>
 		<p class="help">Local video files work without the companion. GIF rendering stays on your device. <a href="https://github.com/panoramicdata/PanoramicData.Memes/blob/main/extension/README.md" target="_blank" rel="noopener noreferrer">More installation help ↗</a></p>
 	</section></details>
 	}
 	<section class="source-bar" aria-label="Video source">
-		<label for="video-url">YouTube URL @if (_companionInstalled == true) { <span class="companion-ready" role="img" aria-label="YouTube Companion connected" title="YouTube Companion connected">✓</span> }</label>
+		<label for="video-url">YouTube URL @if (_companionInstalled == true) { <span class="companion-ready" role="img" aria-label="Panoramic Memes extension connected" title="Panoramic Memes extension connected">✓</span> }</label>
 		<div class="source-input"><span class="primary-arrow" aria-hidden="true">↗</span><input id="video-url" type="url" @bind="Url" @bind:event="oninput" placeholder="https://www.youtube.com/watch?v=…" disabled="@(_busy || !_sessionsReady)" /><PDButton CssClass="primary" IsEnabled="@(!_busy && _sessionsReady)" Click="LoadAsync">Load video <span class="primary-arrow" aria-hidden="true">→</span></PDButton></div>
 	</section>
 	<div class="local-source"><label for="local-video">Or open a video from your device, no extension needed</label> <input id="local-video" type="file" accept="video/*" disabled="@(_busy || !_sessionsReady)" /></div>

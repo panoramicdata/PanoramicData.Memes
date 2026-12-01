@@ -55,7 +55,7 @@ function send(operation, details, timeoutMilliseconds) {
 			reject(
 				new Error(
 					operation === "hello"
-						? "Our YouTube companion was not detected. Download the companion ZIP above, extract it and install it using Load unpacked, then reload this page. Our companion is not in the Chrome Web Store."
+						? "The Panoramic Memes extension was not detected. Install the matching browser ZIP using the developer instructions above, then reload this page."
 						: "YouTube retrieval timed out. Please try again.",
 				),
 			);

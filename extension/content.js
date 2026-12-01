@@ -1,4 +1,4 @@
-/* global chrome */
+/* global cloneInto */
 (() => {
 	const protocol = "panoramic-memes-v1";
 	const active = new Map();
@@ -15,7 +15,7 @@
 		if (data?.protocol !== protocol || data.direction !== "request") return;
 		const { id, operation, videoId, language, automatic } = data;
 		if (operation === "hello") {
-			reply(id, { result: { version: "0.1.0" } });
+			reply(id, { result: { version: "0.2.0" } });
 			return;
 		}
 		if (operation === "cancel") {
@@ -27,7 +27,8 @@
 			reply(id, { error: "The companion is busy. Try again shortly." });
 			return;
 		}
-		const port = chrome.runtime.connect({ name: protocol });
+		const extensionApi = globalThis.browser ?? globalThis.chrome;
+		const port = extensionApi.runtime.connect({ name: protocol });
 		active.set(id, port);
 		port.onMessage.addListener((message) => {
 			reply(id, message);
@@ -40,16 +41,18 @@
 			if (active.has(id)) {
 				active.delete(id);
 				reply(id, {
-					error: "The YouTube companion disconnected. Reload the page and try again.",
+					error: "Panoramic Memes disconnected. Reload the page and try again.",
 				});
 			}
 		});
 		port.postMessage({ operation, videoId, language, automatic });
 	}
 	function reply(id, message) {
-		window.postMessage(
-			{ protocol, direction: "response", id, ...message },
-			location.origin,
-		);
+		const response = { protocol, direction: "response", id, ...message };
+		const payload =
+			typeof cloneInto === "function"
+				? cloneInto(response, window)
+				: response;
+		window.postMessage(payload, location.origin);
 	}
 })();

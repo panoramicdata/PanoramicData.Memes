@@ -31,8 +31,12 @@ jobs:
       - run: dotnet build -c Release -p:CodacyParity=true
       - uses: actions/upload-artifact@v7
         with:
-          name: youtube-companion
-          path: extension/dist
+          name: panoramic-memes-chromium
+          path: extension/dist/chromium
+      - uses: actions/upload-artifact@v7
+        with:
+          name: panoramic-memes-firefox
+          path: extension/dist/firefox
       - uses: actions/upload-artifact@v7
         with:
           name: coverage

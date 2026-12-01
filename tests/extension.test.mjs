@@ -67,6 +67,7 @@ test("companion accepts only the editor origin and fixed operations", () => {
 		validateRequest(request, "https://memes.panoramicdata.com/"),
 	);
 	assert.throws(() => validateRequest(request, "https://evil.example/"));
+	assert.throws(() => validateRequest(request, "http://localhost:5188/"));
 	assert.throws(() =>
 		validateRequest(
 			{ ...request, operation: "fetch" },
