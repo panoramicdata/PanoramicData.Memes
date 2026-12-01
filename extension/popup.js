@@ -2,7 +2,9 @@ const extensionApi = globalThis.browser ?? globalThis.chrome;
 const enableAccess = document.querySelector("#enable-access");
 const status = document.querySelector("#access-status");
 const origins = extensionApi.runtime.getManifest().host_permissions;
-enableAccess.addEventListener("click", async () => {
+enableAccess.addEventListener("click", enableSiteAccess);
+
+async function enableSiteAccess() {
 	try {
 		const granted = await extensionApi.permissions.request({ origins });
 		status.textContent = granted
@@ -12,7 +14,7 @@ enableAccess.addEventListener("click", async () => {
 	} catch (error) {
 		status.textContent = "Could not enable site access: " + error.message;
 	}
-});
+}
 extensionApi.permissions
 	.contains({ origins })
 	.then((granted) => {
