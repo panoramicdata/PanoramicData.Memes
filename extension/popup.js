@@ -4,17 +4,23 @@ const status = document.querySelector("#access-status");
 const origins = extensionApi.runtime.getManifest().host_permissions;
 enableAccess.addEventListener("click", enableSiteAccess);
 
-async function enableSiteAccess() {
-	try {
-		const granted = await extensionApi.permissions.request({ origins });
-		status.textContent = granted
-			? "Site access enabled. Reload the meme editor."
-			: "Site access was not enabled.";
-		enableAccess.hidden = granted;
-	} catch (error) {
-		status.textContent = "Could not enable site access: " + error.message;
-	}
+function enableSiteAccess() {
+	return extensionApi.permissions
+		.request({ origins })
+		.then(showAccessResult, showAccessError);
 }
+
+function showAccessResult(granted) {
+	status.textContent = granted
+		? "Site access enabled. Reload the meme editor."
+		: "Site access was not enabled.";
+	enableAccess.hidden = granted;
+}
+
+function showAccessError(error) {
+	status.textContent = "Could not enable site access: " + error.message;
+}
+
 extensionApi.permissions
 	.contains({ origins })
 	.then((granted) => {
