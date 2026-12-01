@@ -10,7 +10,7 @@ An open source meme editor at **https://memes.panoramicdata.com**, hosted on Git
 
 ## Make an animated clip
 
-1. Paste a YouTube URL with the optional [YouTube Companion extension](extension/README.md) installed, or open a local video without the extension.
+1. Paste a YouTube URL with the optional [Panoramic Memes extension](extension/README.md) installed, or open a local video without the extension.
 2. Choose a source interval of any length using the existing PanoramicData.Blazor `PDRange` control or exact start/end fields. While paused or playing, use **Set here** in the source In/Out groups (Shift+I / Shift+O) to include the current source frame. Keyboard shortcuts work outside text fields, with focus in the editor rather than the embedded YouTube player.
 3. Search the source transcript on the left. Select caption rows, set In from the first and Out from the last, then Copy selected to create editable, timed captions on the right. You can also add captions manually. Edit text, font size and original video timing. Captions default to bottom-centred uppercase text with a 3-pixel black outline. Select individual rows, multiple checkboxes or all captions to apply position, font size, casing, outline thickness and shadow offset, blur and opacity. Save appearance defaults in this browser for new and copied captions. Position guides appear only in the preview.
 4. Set output width, frame rate, interpolation and repeat, choose GIF, MP4, animated WebP, animated PNG or animated JPEG XL, then generate and download the clip. MP4 is silent by default; enable **Include audio** to retain available source audio. Source proportions are preserved and no watermark is added.
@@ -48,7 +48,7 @@ Open http://localhost:5187 and load `extension/dist` as an unpacked Chromium ext
 
 ## Hosting and quality
 
-The Pages workflow publishes the static WebAssembly app and its single-thread encoder. It does not need cross-origin isolation headers or an API URL. The companion extension is built as a CI artifact for manual installation; it is not yet listed in an extension store.
+The Pages workflow publishes the static WebAssembly app and its single-thread encoder. It does not need cross-origin isolation headers or an API URL. Panoramic Memes extension builds for Chromium and Firefox are available as separate CI artifacts and developer ZIP downloads. Distribution is restricted to local developer installation; there are no store submissions.
 
 Central Package Management, Nerdbank.GitVersioning, warnings as errors, Codacy parity, xUnit v3 with Microsoft.Testing.Platform, Microsoft code coverage, CodeQL and Dependabot are included. This is a non-packable application; NuGet package publishing does not apply. See [verification evidence](docs/quality.md), [architecture](docs/architecture.md), and [third-party notices](THIRD-PARTY-NOTICES.md).
 

@@ -1,4 +1,3 @@
-/* global chrome */
 import { Innertube } from "youtubei.js/web";
 import { metadataFetch } from "./transport.js";
 import {
@@ -11,13 +10,18 @@ import {
 	youtubeHeaderRule,
 } from "./protocol.js";
 
+const extensionApi = globalThis.browser ?? globalThis.chrome;
 let session;
 
 async function youtube() {
 	if (!session) {
-		await chrome.declarativeNetRequest.updateDynamicRules({
+		await extensionApi.declarativeNetRequest.updateDynamicRules({
 			removeRuleIds: [1],
-			addRules: [youtubeHeaderRule(chrome.runtime.id)],
+			addRules: [
+				youtubeHeaderRule(
+					new URL(extensionApi.runtime.getURL("/")).hostname,
+				),
+			],
 		});
 		session = Innertube.create({
 			retrieve_player: false,
@@ -30,7 +34,7 @@ async function youtube() {
 	return session;
 }
 
-chrome.runtime.onConnect.addListener((port) => {
+extensionApi.runtime.onConnect.addListener((port) => {
 	if (port.name !== protocol) return;
 	let busy = false;
 	const abort = new AbortController();
