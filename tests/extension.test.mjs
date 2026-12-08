@@ -4,6 +4,7 @@ import { metadataFetch } from "../extension/transport.js";
 import {
 	allowedMediaUrl,
 	downloadableFormats,
+	downloadableInfo,
 	publicVideoInfo,
 	providerRequest,
 	validateRequest,
@@ -119,6 +120,62 @@ test("formats without a direct URL do not prevent selecting a downloadable forma
 		},
 	};
 	assert.equal(downloadableFormats(info)[0].width, 640);
+});
+
+const withFormat = {
+	streaming_data: {
+		formats: [
+			{
+				has_video: true,
+				has_audio: true,
+				width: 480,
+				url: "https://r1.googlevideo.com/video",
+				mime_type: "video/mp4",
+			},
+		],
+	},
+};
+const withoutFormat = { streaming_data: { adaptive_formats: [] } };
+
+function scripted(...responses) {
+	const calls = { info: 0, waits: [], attempts: [] };
+	return {
+		calls,
+		getInfo: async (attempt) => {
+			calls.attempts.push(attempt);
+			return responses[calls.info++];
+		},
+		wait: async (milliseconds) => calls.waits.push(milliseconds),
+	};
+}
+
+test("a response without a downloadable format is retried after a pause, numbering each attempt so it can use a new session", async () => {
+	const youtube = scripted(withoutFormat, withoutFormat, withFormat);
+	const info = await downloadableInfo(youtube.getInfo, youtube.wait);
+	assert.equal(info, withFormat);
+	assert.deepEqual(youtube.calls.attempts, [0, 1, 2]);
+	assert.deepEqual(youtube.calls.waits, [5000, 10000]);
+});
+
+test("the first downloadable response is used without waiting", async () => {
+	const youtube = scripted(withFormat);
+	assert.equal(await downloadableInfo(youtube.getInfo, youtube.wait), withFormat);
+	assert.deepEqual(youtube.calls.waits, []);
+});
+
+test("after three responses without a format the last one is returned for an honest error", async () => {
+	const youtube = scripted(withoutFormat, withoutFormat, withoutFormat, withFormat);
+	const info = await downloadableInfo(youtube.getInfo, youtube.wait);
+	assert.equal(info, withoutFormat);
+	assert.equal(youtube.calls.info, 3);
+	assert.throws(
+		() =>
+			publicVideoInfo(
+				{ ...info, basic_info: { title: "Fixture", duration: 10 } },
+				"WboggjN_G-4",
+			),
+		/YouTube didn't offer a downloadable copy of this video this time\. Try again in a minute\./,
+	);
 });
 
 test("both no-caption and automatic-caption videos produce editor metadata", () => {

@@ -3,6 +3,7 @@ import { metadataFetch } from "./transport.js";
 import {
 	allowedMediaUrl,
 	downloadableFormats,
+	downloadableInfo,
 	protocol,
 	publicVideoInfo,
 	providerRequest,
@@ -44,10 +45,16 @@ extensionApi.runtime.onConnect.addListener((port) => {
 		busy = true;
 		try {
 			validateRequest(request, port.sender?.url ?? "");
-			const yt = await youtube();
-			const info = await yt.getBasicInfo(request.videoId, {
-				client: "ANDROID",
-			});
+			const info = await downloadableInfo(
+				async (attempt) => {
+					if (attempt > 0) session = undefined;
+					const yt = await youtube();
+					return yt.getBasicInfo(request.videoId, {
+						client: "ANDROID",
+					});
+				},
+				(milliseconds) => pause(milliseconds, abort.signal),
+			);
 			const metadata = publicVideoInfo(info, request.videoId);
 			if (request.operation === "info")
 				port.postMessage({ result: metadata });
@@ -64,6 +71,20 @@ extensionApi.runtime.onConnect.addListener((port) => {
 		}
 	});
 });
+
+function pause(milliseconds, signal) {
+	return new Promise((resolve, reject) => {
+		const timer = setTimeout(resolve, milliseconds);
+		signal.addEventListener(
+			"abort",
+			() => {
+				clearTimeout(timer);
+				reject(new DOMException("Cancelled", "AbortError"));
+			},
+			{ once: true },
+		);
+	});
+}
 
 async function captions(info, request, signal) {
 	const track = info.captions?.caption_tracks?.find(

@@ -20,7 +20,7 @@ test("developer archives use the right browser background and contain every decl
 			new TextDecoder().decode(archive["manifest.json"]),
 		);
 		assert.equal(manifest.name, "Panoramic Memes");
-		assert.equal(manifest.version, "0.2.0");
+		assert.equal(manifest.version, "0.3.0");
 		assert.equal(manifest.manifest_version, 3);
 		for (const icon of Object.values(manifest.icons))
 			assert.ok(archive[icon]);
@@ -87,7 +87,7 @@ test("Firefox bridge clones page responses and retains origin and cancellation g
 	send("hello", "https://untrusted.example");
 	assert.equal(replies.length, 0);
 	send("hello");
-	assert.equal(replies[0].result.version, "0.2.0");
+	assert.equal(replies[0].result.version, "0.3.0");
 	assert.equal(cloned, 1);
 	send("info");
 	send("cancel");
