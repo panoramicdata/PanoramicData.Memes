@@ -2,7 +2,7 @@ import { effectFilter, outputFrameCount } from "./clip-effects.js";
 import { mp4AudioOptions } from "./mp4-audio.js";
 import { frameRateFilter } from "./frame-rate.js";
 import { companion, companionAudio, cancelCompanion } from "./companion.js";
-import { extractAudio } from "./source-audio.js";
+import { extractAudio, NoAudioTrackError } from "./source-audio.js";
 import { outputFormat } from "./formats.js";
 import { encodeJxl, cancelJxl } from "./jxl.js";
 import { parseFrameProbe } from "./frames.js";
@@ -97,8 +97,7 @@ async function retrieveSource(id, epoch) {
 	}
 }
 
-async function audioBytes(video) {
-	if (localFile && localFileId === video.id) return sourceBytes(video);
+async function companionAudioBytes(video) {
 	if (audioTrack?.id !== video.id)
 		audioTrack = { id: video.id, bytes: await companionAudio(video.id) };
 	return audioTrack.bytes;
@@ -109,7 +108,21 @@ export async function sourceAudio(video, range) {
 }
 
 export async function sourceAudioWithEngine(ffmpeg, video, range) {
-	return extractAudio(ffmpeg, (await audioBytes(video)).slice(), range);
+	try {
+		return await extractAudio(
+			ffmpeg,
+			(await sourceBytes(video)).slice(),
+			range,
+		);
+	} catch (error) {
+		const local = localFile && localFileId === video.id;
+		if (local || !(error instanceof NoAudioTrackError)) throw error;
+		return extractAudio(
+			ffmpeg,
+			(await companionAudioBytes(video)).slice(),
+			range,
+		);
+	}
 }
 
 export async function previewSource(video) {

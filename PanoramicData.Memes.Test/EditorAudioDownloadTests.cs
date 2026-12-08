@@ -38,6 +38,12 @@ public sealed partial class EditorComponentTests
 		arguments[2].Should().Be("Mordor edit audio 10-15.5s");
 	}
 
+	[Theory]
+	[InlineData(-1, 2)]
+	[InlineData(3, 3)]
+	[InlineData(double.NaN, 2)]
+	public void AudioRangesMustBeLongerThanZeroAndStartAtOrAfterZero(double start, double end) => new AudioRange(start, end).Invoking(range => range.Validate()).Should().Throw<ArgumentException>().WithMessage("Choose a clip longer than zero.");
+
 	[Fact]
 	public void AudioDownloadsAreUnavailableUntilAVideoIsLoaded()
 	{

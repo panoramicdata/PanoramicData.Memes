@@ -7,6 +7,13 @@ const containers = new Map([
 ]);
 const matroska = { extension: "mka", type: "audio/x-matroska" };
 
+export class NoAudioTrackError extends Error {
+	constructor() {
+		super("This video has no audio track.");
+		this.name = "NoAudioTrackError";
+	}
+}
+
 async function audioCodec(ffmpeg) {
 	await ffmpeg.ffprobe([
 		"-v",
@@ -26,7 +33,7 @@ async function audioCodec(ffmpeg) {
 		await ffmpeg.readFile("audio-probe.json"),
 	);
 	const codec = JSON.parse(json).streams?.[0]?.codec_name;
-	if (!codec) throw new Error("This video has no audio track.");
+	if (!codec) throw new NoAudioTrackError();
 	return codec;
 }
 

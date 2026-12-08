@@ -82,7 +82,7 @@ export async function companionAudio(videoId) {
 	const hello = await send("hello", {}, 1500);
 	if (!supportsAudio(hello?.version))
 		throw new Error(
-			"Update the Panoramic Memes extension to download YouTube audio: install the latest extension ZIP, then reload this page.",
+			"This video's source has no audio. Update the Panoramic Memes extension to 0.3.0 or later, then reload, to fetch its audio track.",
 		);
 	return send("audio", { videoId }, 600000);
 }

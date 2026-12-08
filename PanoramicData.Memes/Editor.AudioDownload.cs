@@ -19,6 +19,11 @@ public partial class Editor
 		}
 		await WorkAsync(range is null ? "Preparing the full original audio…" : "Preparing audio for the selected range…", async token =>
 		{
+			range?.Validate();
+			if (!string.IsNullOrEmpty(_loadedUrl))
+			{
+				_ = YouTubeUrl.GetVideoId(_loadedUrl);
+			}
 			try
 			{
 				await _module.InvokeVoidAsync("downloadSourceAudio", token, _video, range, stem).ConfigureAwait(true);
