@@ -1,7 +1,8 @@
 import { effectFilter, outputFrameCount } from "./clip-effects.js";
 import { mp4AudioOptions } from "./mp4-audio.js";
 import { frameRateFilter } from "./frame-rate.js";
-import { companion, cancelCompanion } from "./companion.js";
+import { companion, companionAudio, cancelCompanion } from "./companion.js";
+import { extractAudio } from "./source-audio.js";
 import { outputFormat } from "./formats.js";
 import { encodeJxl, cancelJxl } from "./jxl.js";
 import { parseFrameProbe } from "./frames.js";
@@ -17,6 +18,7 @@ let sourceRequest;
 let localFile;
 let localFileId;
 let sourceEpoch = 0;
+let audioTrack;
 
 export function localSource(file, id) {
 	sourceEpoch++;
@@ -93,6 +95,21 @@ async function retrieveSource(id, epoch) {
 		if (sourceEpoch === epoch) sourceRequest = undefined;
 		throw error;
 	}
+}
+
+async function audioBytes(video) {
+	if (localFile && localFileId === video.id) return sourceBytes(video);
+	if (audioTrack?.id !== video.id)
+		audioTrack = { id: video.id, bytes: await companionAudio(video.id) };
+	return audioTrack.bytes;
+}
+
+export async function sourceAudio(video, range) {
+	return sourceAudioWithEngine(await encoder(), video, range);
+}
+
+export async function sourceAudioWithEngine(ffmpeg, video, range) {
+	return extractAudio(ffmpeg, (await audioBytes(video)).slice(), range);
 }
 
 export async function previewSource(video) {
@@ -351,4 +368,5 @@ export function disposeEncoding() {
 	sourceRequest = undefined;
 	sourceId = undefined;
 	localFile = undefined;
+	audioTrack = undefined;
 }

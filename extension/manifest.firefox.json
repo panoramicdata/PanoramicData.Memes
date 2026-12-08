@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Panoramic Memes",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Retrieves public YouTube video and caption data for memes.panoramicdata.com. GIFs are encoded in the editor on your device.",
   "background": {
     "scripts": ["background.js"],

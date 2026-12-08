@@ -20,6 +20,10 @@ public static class ExportFileName
 	}
 	/// <summary>Names a portable project JSON document after its project.</summary>
 	public static string CreateJson(string name) => Clean(name) + ".json";
+	/// <summary>Names a whole-source audio download, without its extension, after its project.</summary>
+	public static string CreateAudioStem(string name) => Clean(name) + " audio";
+	/// <summary>Names an audio download of one source range, in seconds, without its extension.</summary>
+	public static string CreateAudioStem(string name, double start, double end) => string.Create(CultureInfo.InvariantCulture, $"{CreateAudioStem(name)} {start:0.###}-{end:0.###}s");
 	private static string Clean(string name)
 	{
 		var builder = new StringBuilder();

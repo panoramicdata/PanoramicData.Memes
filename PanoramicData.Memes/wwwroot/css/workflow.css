@@ -107,6 +107,29 @@
 	padding: 3px 6px;
 }
 
+.audio-downloads {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin: 0 8px 0 auto;
+	letter-spacing: 0;
+	white-space: nowrap;
+}
+
+.audio-downloads button {
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	background: var(--surface);
+	color: inherit;
+	padding: 0 6px;
+	font-size: 10px;
+	line-height: 12px;
+}
+
+.audio-downloads button:disabled {
+	opacity: 0.5;
+}
+
 .export-views button {
 	flex: 1;
 	border: 1px solid var(--border);

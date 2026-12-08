@@ -37,7 +37,7 @@ Load `extension/dist/chromium` as unpacked in Chrome/Edge, or load `extension/di
 npm run build:extension
 ```
 
-CI supplies separate `panoramic-memes-chromium` and `panoramic-memes-firefox` artifacts. The old `youtube-companion.zip` download remains a Chromium alias for existing links. Version 0.2.0 renames the extension and adds Firefox; its messaging protocol stays compatible with the editor.
+CI supplies separate `panoramic-memes-chromium` and `panoramic-memes-firefox` artifacts. The old `youtube-companion.zip` download remains a Chromium alias for existing links. Version 0.2.0 renames the extension and adds Firefox; its messaging protocol stays compatible with the editor. Version 0.3.0 adds an `audio` operation, used by the editor's audio downloads; an editor paired with an older extension asks you to update before downloading YouTube audio.
 
 ## Privacy and permissions
 
@@ -47,7 +47,7 @@ The chosen YouTube video identifier and caption language are sent to YouTube to 
 
 ## Behaviour and limits
 
-Only directly downloadable MP4 formats are used. Videos requiring additional playback negotiation return an explicit error. YouTube availability and access checks can change, and available source resolution may be lower than YouTube player maximum. Aspect ratio is retained.
+Only directly downloadable MP4 formats are used. Audio downloads use YouTube's audio-only track for the same video, preferring the original language, then M4A, then the highest bitrate. Videos requiring additional playback negotiation return an explicit error. YouTube availability and access checks can change, and available source resolution may be lower than YouTube player maximum. Aspect ratio is retained.
 
 The complete source is retrieved before clipping, so long videos need more memory and download time. Cancel disconnects the source request and terminates an active encoder worker. The editor autosaves project settings; source bytes must be retrieved again when reopening a session.
 
