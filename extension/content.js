@@ -15,7 +15,7 @@
 		if (data?.protocol !== protocol || data.direction !== "request") return;
 		const { id, operation, videoId, language, automatic } = data;
 		if (operation === "hello") {
-			reply(id, { result: { version: "0.3.0" } });
+			reply(id, { result: { version: "0.2.0" } });
 			return;
 		}
 		if (operation === "cancel") {

@@ -28,7 +28,7 @@ function receiveResponse(data) {
 		job.reject(new Error(data.error));
 		return;
 	}
-	if (job.operation === "source" || job.operation === "audio") {
+	if (job.operation === "source") {
 		const size = job.chunks.reduce(
 			(total, chunk) => total + chunk.length,
 			0,
@@ -71,20 +71,6 @@ function send(operation, details, timeoutMilliseconds) {
 export async function companion(operation, details) {
 	await send("hello", {}, 1500);
 	return send(operation, details, 600000);
-}
-
-function supportsAudio(version) {
-	const [major, minor] = String(version).split(".").map(Number);
-	return major > 0 || minor >= 3;
-}
-
-export async function companionAudio(videoId) {
-	const hello = await send("hello", {}, 1500);
-	if (!supportsAudio(hello?.version))
-		throw new Error(
-			"This video's source has no audio. Update the Panoramic Memes extension to 0.3.0 or later, then reload, to fetch its audio track.",
-		);
-	return send("audio", { videoId }, 600000);
 }
 
 export function checkCompanion() {

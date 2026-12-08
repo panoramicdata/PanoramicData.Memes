@@ -58,7 +58,7 @@ const muxed = encode(
 );
 const silent = encode("silent.mp4");
 
-const media = { source: muxed, audio: muxed };
+const media = { source: muxed };
 const requests = [];
 const listeners = [];
 globalThis.location = { origin: "https://memes.panoramicdata.com" };
@@ -82,7 +82,7 @@ globalThis.window = {
 					});
 			});
 		if (data.operation === "hello") {
-			reply({ result: { version: "0.3.0" } });
+			reply({ result: { version: "0.2.0" } });
 			return;
 		}
 		reply({ chunk: Buffer.from(media[data.operation]).toString("base64") });
@@ -103,13 +103,15 @@ test("YouTube audio comes from the downloaded source when it carries an audio tr
 	);
 });
 
-test("a YouTube source without audio falls back to the companion's audio track", async () => {
+test("a YouTube source without audio reports that, without another companion request", async () => {
 	media.source = silent;
 	requests.length = 0;
-	const result = await sourceAudioWithEngine(engine, { id: "3TNpOD6bov8" });
-	assert.equal(result.extension, "m4a");
+	await assert.rejects(
+		() => sourceAudioWithEngine(engine, { id: "3TNpOD6bov8" }),
+		/no audio track/,
+	);
 	assert.deepEqual(
 		requests.filter((operation) => operation !== "hello"),
-		["source", "audio"],
+		["source"],
 	);
 });

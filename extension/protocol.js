@@ -1,5 +1,5 @@
 export const protocol = "panoramic-memes-v1";
-const operations = new Set(["info", "captions", "source", "audio"]);
+const operations = new Set(["info", "captions", "source"]);
 
 export function youtubeHeaderRule(extensionId) {
 	const rule = {
@@ -86,29 +86,6 @@ export function downloadableFormats(info) {
 				format.mime_type?.startsWith("video/mp4"),
 		)
 		.sort((left, right) => right.width - left.width);
-}
-
-function audioPreference(format) {
-	return [
-		format.is_original === false ? 0 : 1,
-		format.mime_type?.startsWith("audio/mp4") ? 1 : 0,
-		format.bitrate ?? 0,
-	];
-}
-
-export function audioFormats(info) {
-	const ranked = (info.streaming_data?.adaptive_formats ?? [])
-		.filter(
-			(format) => format.has_audio && !format.has_video && format.url,
-		)
-		.map((format) => ({ format, rank: audioPreference(format) }));
-	ranked.sort((left, right) => {
-		const index = left.rank.findIndex(
-			(value, position) => value !== right.rank[position],
-		);
-		return index < 0 ? 0 : right.rank[index] - left.rank[index];
-	});
-	return ranked.map((entry) => entry.format);
 }
 
 export function publicVideoInfo(info, videoId) {

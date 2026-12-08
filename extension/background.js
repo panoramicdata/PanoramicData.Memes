@@ -2,7 +2,6 @@ import { Innertube } from "youtubei.js/web";
 import { metadataFetch } from "./transport.js";
 import {
 	allowedMediaUrl,
-	audioFormats,
 	downloadableFormats,
 	protocol,
 	publicVideoInfo,
@@ -56,14 +55,7 @@ extensionApi.runtime.onConnect.addListener((port) => {
 				port.postMessage({
 					result: await captions(info, request, abort.signal),
 				});
-			else if (request.operation === "audio")
-				await streamMedia(port, audioFormat(info), abort.signal);
-			else
-				await streamMedia(
-					port,
-					downloadableFormats(info)[0],
-					abort.signal,
-				);
+			else await streamSource(port, info, abort.signal);
 		} catch (error) {
 			if (!abort.signal.aborted)
 				port.postMessage({
@@ -110,21 +102,13 @@ async function captions(info, request, signal) {
 	throw new Error("The caption host is not supported.");
 }
 
-function audioFormat(info) {
-	const format = audioFormats(info)[0];
-	if (!format)
-		throw new Error(
-			"YouTube did not provide a downloadable audio track for this video.",
-		);
-	return format;
-}
-
-async function streamMedia(port, format, signal) {
+async function streamSource(port, info, signal) {
+	const format = downloadableFormats(info)[0];
 	const url = allowedMediaUrl(format.url);
 	const response = await fetch(providerRequest(url, { signal }));
 	if (!response.ok || !response.body)
 		throw new Error(
-			"YouTube refused the media download. Reload the video and try again.",
+			"YouTube refused the video download. Reload the video and try again.",
 		);
 	const reader = response.body.getReader();
 	try {

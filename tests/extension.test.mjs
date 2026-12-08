@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { metadataFetch } from "../extension/transport.js";
 import {
 	allowedMediaUrl,
-	audioFormats,
 	downloadableFormats,
 	publicVideoInfo,
 	providerRequest,
@@ -120,49 +119,6 @@ test("formats without a direct URL do not prevent selecting a downloadable forma
 		},
 	};
 	assert.equal(downloadableFormats(info)[0].width, 640);
-});
-
-test("the audio operation is accepted from the editor for a valid video identifier", () => {
-	const request = { operation: "audio", videoId: "WboggjN_G-4" };
-	assert.doesNotThrow(() =>
-		validateRequest(request, "https://memes.panoramicdata.com/"),
-	);
-	assert.throws(() => validateRequest(request, "https://evil.example/"));
-	assert.throws(() =>
-		validateRequest(
-			{ ...request, videoId: "../../etc" },
-			"https://memes.panoramicdata.com/",
-		),
-	);
-});
-
-test("audio formats are audio-only, original language first, then MP4, then bitrate", () => {
-	const audio = (itag, extra) => ({
-		itag,
-		has_audio: true,
-		has_video: false,
-		url: "https://r1.googlevideo.com/audio",
-		mime_type: "audio/mp4",
-		bitrate: 128000,
-		...extra,
-	});
-	const info = {
-		streaming_data: {
-			formats: [audio(18, { has_video: true, mime_type: "video/mp4" })],
-			adaptive_formats: [
-				audio(1, { bitrate: 256000, is_original: false }),
-				audio(2, { bitrate: 160000, mime_type: "audio/webm" }),
-				audio(3, { bitrate: 48000 }),
-				audio(4),
-				audio(5, { bitrate: 512000, url: undefined }),
-			],
-		},
-	};
-	assert.deepEqual(
-		audioFormats(info).map((format) => format.itag),
-		[4, 3, 2, 1],
-	);
-	assert.deepEqual(audioFormats({}), []);
 });
 
 test("both no-caption and automatic-caption videos produce editor metadata", () => {
