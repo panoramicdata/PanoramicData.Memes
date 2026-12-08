@@ -53,7 +53,9 @@ import {
 	localSource,
 	previewSource,
 	probeSource,
+	sourceAudio,
 } from "./encoder.js";
+import { saveBlob } from "./storage.js";
 let clipEffects = {};
 let effectFps = 15;
 let player;
@@ -422,6 +424,11 @@ export function exportMedia(request, video, subtitles, context) {
 			?.invokeMethodAsync("RenderProgress", percent, stage)
 			.catch(() => cancelEncoding()),
 	);
+}
+
+export async function downloadSourceAudio(video, range, stem) {
+	const result = await sourceAudio(video, range ?? undefined);
+	saveBlob(result.blob, stem + "." + result.extension);
 }
 
 export function cancel() {

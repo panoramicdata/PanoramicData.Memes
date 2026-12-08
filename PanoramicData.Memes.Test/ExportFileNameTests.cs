@@ -17,6 +17,15 @@ public sealed class ExportFileNameTests
 	public void DownloadsUseTheProjectNameWithoutAnImplicitVersion(string project, string expected) => ExportFileName.Create(project, MemeOutputFormat.Gif).Should().Be(expected);
 	[Fact]
 	public void JsonDocumentsUseTheProjectName() => ExportFileName.CreateJson("Mordor").Should().Be("Mordor.json");
+	[Theory]
+	[InlineData("Mordor", "Mordor audio")]
+	[InlineData("Another:/clip?", "Another__clip_ audio")]
+	[InlineData("CON", "_CON audio")]
+	public void WholeAudioDownloadsAreNamedAfterTheProject(string project, string expected) => ExportFileName.CreateAudioStem(project).Should().Be(expected);
+	[Theory]
+	[InlineData(10, 15.5, "Mordor audio 10-15.5s")]
+	[InlineData(0, 3723.0416, "Mordor audio 0-3723.042s")]
+	public void RangeAudioDownloadsNameTheirSourceSeconds(double start, double end, string expected) => ExportFileName.CreateAudioStem("Mordor", start, end).Should().Be(expected);
 	[Fact]
 	public void VersionSuffixIsExplicitAndStableForTheStoredExport()
 	{
