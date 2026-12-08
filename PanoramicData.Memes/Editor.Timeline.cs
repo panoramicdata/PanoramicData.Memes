@@ -39,6 +39,16 @@ public partial class Editor
 		return InvokeAsync(StateHasChanged);
 	}
 
+	/// <summary>Selects a clip boundary the user clicked and moves the playhead to the clip start.</summary>
+	[JSInvokable]
+	public async Task PickClipHandle(string handle)
+	{
+		await SelectClipHandle(handle).ConfigureAwait(true);
+		await SeekSourceAsync(_range.Start).ConfigureAwait(true);
+	}
+
+	private bool AtClipStart => _timeline is null ? Math.Abs(_sourceTime - _range.Start) < 1e-6 : _timeline.Find(_sourceTime + 1e-7) == InFrame;
+
 	private async Task FrameRangeChangedAsync(NumericRange value)
 	{
 		var moveIn = Math.Abs(value.Start - _previousFrameStart) > 0.1;

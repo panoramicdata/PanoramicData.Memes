@@ -20,7 +20,7 @@ public sealed partial class EditorComponentTests
 		editor.Find(".workspace-modes button").TextContent.Should().Be("Projects");
 		editor.Find("input[aria-label='Clip start seconds']").Change("10");
 		editor.Find(".source-start").Click();
-		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(0.0);
+		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(10.0);
 		editor.FindAll(".video-transport select").Should().BeEmpty();
 		editor.Find(".output-start").Click();
 		context.JSInterop.Invocations["seek"].Last().Arguments[0].Should().Be(10.0);
