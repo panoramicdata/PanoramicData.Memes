@@ -88,6 +88,19 @@ export function downloadableFormats(info) {
 		.sort((left, right) => right.width - left.width);
 }
 
+// Some YouTube sessions never get the downloadable format; a new session after a pause usually does.
+const retryPauses = [5000, 10000];
+
+export async function downloadableInfo(getInfo, wait) {
+	let info = await getInfo(0);
+	for (const [index, pause] of retryPauses.entries()) {
+		if (downloadableFormats(info).length) return info;
+		await wait(pause);
+		info = await getInfo(index + 1);
+	}
+	return info;
+}
+
 export function publicVideoInfo(info, videoId) {
 	if (
 		!info.basic_info.duration ||
@@ -101,7 +114,7 @@ export function publicVideoInfo(info, videoId) {
 	const formats = downloadableFormats(info);
 	if (!formats.length)
 		throw new Error(
-			"YouTube did not provide a browser-downloadable format for this video.",
+			"YouTube didn't offer a downloadable copy of this video this time. Try again in a minute.",
 		);
 	const format = formats[0];
 	const result = {
