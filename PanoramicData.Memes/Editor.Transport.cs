@@ -22,7 +22,7 @@ public partial class Editor
 		if (_busy || _video is null) { return Task.CompletedTask; }
 		return action switch {
 			"play" => TogglePlayback(scope),
-			"start" => ClipPlayback(scope) && _effects.StartBlackFrames > 0 ? SeekPaddedFrameAsync(1) : SeekSourceAsync(ClipPlayback(scope) ? _range.Start : 0),
+			"start" => ClipPlayback(scope) && _effects.StartBlackFrames > 0 ? SeekPaddedFrameAsync(1) : SeekSourceAsync(ClipPlayback(scope) || !AtClipStart ? _range.Start : 0),
 			"end" => SeekTransportEndAsync(scope),
 			_ => StepPlaybackAsync(scope, action)
 		};

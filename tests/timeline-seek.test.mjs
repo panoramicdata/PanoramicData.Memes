@@ -3,7 +3,13 @@ import { test } from "node:test";
 import {
 	timelinePoint,
 	seekTimelineTrack,
+	selectionMethod,
 } from "../PanoramicData.Memes/wwwroot/js/timeline-seek.js";
+test("clicking a video boundary picks it, focusing it only selects it", () => {
+	assert.equal(selectionMethod("video", "pointerdown"), "PickClipHandle");
+	assert.equal(selectionMethod("video", "focusin"), "SelectClipHandle");
+	assert.equal(selectionMethod("caption", "pointerdown"), "SelectCaptionHandle");
+});
 test("track points account for handle padding and choose the nearest actual frame", () => {
 	const bounds = { left: 100, width: 112 };
 	assert.equal(timelinePoint(106, bounds, 1, 101), 1);

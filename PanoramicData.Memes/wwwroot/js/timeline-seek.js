@@ -7,6 +7,10 @@ export function timelinePoint(clientX, bounds, min, max) {
 	const value = min + fraction * (max - min);
 	return min === 1 ? Math.round(value) : value;
 }
+export function selectionMethod(scope, eventType) {
+	if (scope === "caption") return "SelectCaptionHandle";
+	return eventType === "pointerdown" ? "PickClipHandle" : "SelectClipHandle";
+}
 export function seekTimelineTrack(event, reference) {
 	if (event.button !== 0 || event.target.closest?.(".handle")) return false;
 	const range = event.target.closest?.("#clip-range, #caption-range");

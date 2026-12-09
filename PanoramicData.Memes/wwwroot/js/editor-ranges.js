@@ -1,4 +1,4 @@
-import { seekTimelineTrack } from "./timeline-seek.js";
+import { seekTimelineTrack, selectionMethod } from "./timeline-seek.js";
 import { followCaptionLists } from "./caption-follow.js";
 import { workflowShortcut, captionActionShortcut } from "./workflow-keys.js";
 import {
@@ -44,9 +44,7 @@ export function initialiseRanges(dotnet, fail) {
 		if (handle) {
 			handle.focus({ preventScroll: true });
 			reference.invokeMethodAsync(
-				timelineScope === "caption"
-					? "SelectCaptionHandle"
-					: "SelectClipHandle",
+				selectionMethod(timelineScope, event.type),
 				handle.classList.contains("start") ? "in" : "out",
 			);
 		}
