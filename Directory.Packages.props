@@ -1,7 +1,7 @@
 <Project>
 	<PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>
 	<ItemGroup>
-		<PackageVersion Include="PanoramicData.Blazor" Version="10.0.665" />
+		<PackageVersion Include="PanoramicData.Blazor" Version="10.0.756" />
 		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
 		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.0" />
 		<PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
